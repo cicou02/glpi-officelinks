@@ -47,7 +47,7 @@ msgstr "Alias d'hôtes"
 msgid "Installed version: %s"
 msgstr "Version installée : %s"
 
-#: hook.php:152 templates/document_field.html.twig:92 templates/document_field.html.twig:99
+#: hook.php:154 templates/document_field.html.twig:92 templates/document_field.html.twig:99
 msgid "Network path"
 msgstr "Chemin réseau"
 
@@ -83,7 +83,7 @@ msgstr "OfficeLinks %1$s est disponible (version installée : %2$s)."
 msgid "OfficeLinks configuration"
 msgstr "Configuration d'OfficeLinks"
 
-#: hook.php:41 hook.php:109
+#: hook.php:43 hook.php:111
 msgid "OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted."
 msgstr "OfficeLinks : la clé de chiffrement de GLPI (config/glpicrypt.key) est indisponible ; les chemins réseau ne peuvent pas être chiffrés."
 

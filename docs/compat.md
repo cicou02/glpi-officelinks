@@ -311,3 +311,13 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | Réponse JSON d'un script : `header('Content-Type: application/json…')` + `echo` | ex. `ajax/getDropdownValue.php:40-41` | idem | = ; modèle suivi par `front/path.php`. |
 | Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; affichage en lecture seule (valeur = capture `{% set %}` échappée). |
 | En-tête `Sec-Fetch-Site` | — | — | Navigateur : `same-origin` (clic ou `fetch` depuis GLPI), `none` (adresse saisie), `cross-site`/`same-site` refusés. Absent (client non navigateur) : accepté, la session reste exigée. |
+
+## Colonne et recherche sur les chemins chiffrés (2.0, étape 5)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Hook `addWhere` pour une table de plugin : `plugin_<clé>_addWhere($link, $nott, $itemtype, $ID, $val, $searchtype)` | `src/Glpi/Search/Provider/SQLProvider.php:1791-1806` | `:1838-1853` | = ; résultat tableau de critères (une chaîne est encapsulée dans `QueryExpression`, à éviter). Le plugin renvoie `glpi_documents.id IN (…)` après déchiffrement et filtrage en PHP (`PathSearch`). |
+| Hook `giveItem` pour une table de plugin : `plugin_<clé>_giveItem($itemtype, $orig_id, $data, $ID)` | `:6567-6583` | `:7747-7763` | = ; `$orig_id` = 21500, `$ID` = `Document_21500`, valeur brute dans `$data[$ID][0]['name']` ; **HTML renvoyé tel quel** (le plugin échappe avec `htmlescape()`) ; une chaîne vide fait afficher la valeur brute (texte chiffré), d'où `&nbsp;`. |
+| `Plugin::doOneHook($plugin_key, $hook, ...$args)` : fonction `plugin_<clé>_<hook>` de `hook.php` | `src/Plugin.php:1883` | idem | = ; uniquement si le plugin est actif. |
+| Option de recherche `'nosort' => true` | `SQLProvider.php:4113` | `:4369`, `:4740` | = ; pas de tri sur une valeur chiffrée. |
+| Types de recherche texte (`contains`, `equals`, `notequals`, `empty`) | `src/Glpi/Search/SearchOption.php:460` (`getActionsFor`) | idem | `PathSearch` reproduit `contains` (casse ignorée, ancres `^` et `$`), `equals`, `notequals` ; `empty` = documents sans ligne. |

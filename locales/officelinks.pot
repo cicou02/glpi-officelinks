@@ -46,7 +46,7 @@ msgstr ""
 msgid "Installed version: %s"
 msgstr ""
 
-#: hook.php:152 templates/document_field.html.twig:92 templates/document_field.html.twig:99
+#: hook.php:154 templates/document_field.html.twig:92 templates/document_field.html.twig:99
 msgid "Network path"
 msgstr ""
 
@@ -82,7 +82,7 @@ msgstr ""
 msgid "OfficeLinks configuration"
 msgstr ""
 
-#: hook.php:41 hook.php:109
+#: hook.php:43 hook.php:111
 msgid "OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted."
 msgstr ""
 

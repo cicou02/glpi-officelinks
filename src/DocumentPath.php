@@ -117,6 +117,43 @@ final class DocumentPath
     }
 
     /**
+     * Tous les chemins déchiffrés, par identifiant de document (recherche,
+     * option B). Les valeurs indéchiffrables sont ignorées.
+     *
+     * @return array<int, string>
+     */
+    public static function allDecrypted(): array
+    {
+        $cipher = PathCipher::create();
+        $paths  = [];
+        $rows   = self::db()->request([
+            'SELECT' => ['documents_id', 'unc_path'],
+            'FROM'   => self::TABLE,
+        ]);
+        foreach ($rows as $row) {
+            $path = $cipher->decrypt($row['unc_path'] ?? null);
+            if ($path !== null) {
+                $paths[(int) $row['documents_id']] = $path;
+            }
+        }
+        return $paths;
+    }
+
+    /**
+     * Identifiants des documents ayant une ligne (chemin enregistré).
+     *
+     * @return list<int>
+     */
+    public static function allDocumentIds(): array
+    {
+        $ids = [];
+        foreach (self::db()->request(['SELECT' => ['documents_id'], 'FROM' => self::TABLE]) as $row) {
+            $ids[] = (int) $row['documents_id'];
+        }
+        return $ids;
+    }
+
+    /**
      * Migration 1.x → 2.0 : chiffre les chemins encore stockés en clair.
      * Idempotente (les valeurs déjà chiffrées sont ignorées).
      *

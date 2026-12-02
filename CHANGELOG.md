@@ -34,6 +34,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   remplace, un champ vide le **conserve**, la case « Supprimer le chemin
   réseau » l'efface. Via l'API : `_officelinks_remove=1` pour supprimer.
 - Message de refus sans le chemin saisi.
+- **Colonne et recherche « Chemin réseau »** (Gestion > Documents) : la
+  colonne affiche le nom du fichier (jamais le chemin) ; la recherche porte
+  sur le chemin complet, déchiffré et filtré côté serveur (« contient »,
+  « est », « n'est pas », « est vide », casse ignorée). Tri désactivé sur
+  cette colonne.
 
 ### Supprimé
 

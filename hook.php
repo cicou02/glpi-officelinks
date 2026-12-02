@@ -10,6 +10,8 @@
 use Glpi\DBAL\QuerySubQuery;
 use GlpiPlugin\Officelinks\DocumentPath;
 use GlpiPlugin\Officelinks\LegacyHistory;
+use GlpiPlugin\Officelinks\LinkBuilder;
+use GlpiPlugin\Officelinks\PathSearch;
 use GlpiPlugin\Officelinks\Maintenance;
 use GlpiPlugin\Officelinks\PathCipher;
 use GlpiPlugin\Officelinks\PluginConfig;
@@ -155,16 +157,92 @@ function plugin_officelinks_getAddSearchOptionsNew($itemtype): array
             // table (getItemTypeForTable()), ne trouve aucune classe pour
             // glpi_plugin_officelinks_documents et l'affichage de la colonne
             // échoue (TypeError dans getItemForItemtype(null)). Document ne
-            // traite pas le champ unc_path dans getSpecificValueToDisplay() :
-            // la valeur brute est affichée, échappée par GLPI.
+            // traite pas le champ unc_path : affichage et recherche passent par
+            // plugin_officelinks_giveItem() / plugin_officelinks_addWhere().
             'itemtype'      => Document::class,
             // Pas de modification en masse : elle contournerait la validation.
             'massiveaction' => false,
+            // Valeur chiffrée (nonce aléatoire) : aucun tri possible en SQL.
+            'nosort'        => true,
             'joinparams'    => [
                 'jointype' => 'child',
             ],
         ],
     ];
+}
+
+/**
+ * Affichage de la colonne « Chemin réseau » (hook giveItem, appelé par GLPI
+ * pour les options dont la table est celle du plugin).
+ *
+ * La valeur en base est chiffrée : on n'affiche que le nom du fichier
+ * (masquage), jamais le chemin. Le résultat doit être du HTML sûr.
+ *
+ * @param string               $itemtype
+ * @param int|string           $search_option_id Identifiant de l'option (21500).
+ * @param array<string, mixed> $data             Ligne de résultat.
+ * @param string               $key              Clé « Document_21500 » dans $data.
+ */
+function plugin_officelinks_giveItem($itemtype, $search_option_id, $data, $key): string
+{
+    if ($itemtype !== Document::class || (int) $search_option_id !== DocumentPath::SEARCH_OPTION_ID) {
+        return '';
+    }
+
+    $stored = $data[$key][0]['name'] ?? null;
+    if (!is_string($stored) || $stored === '') {
+        // Pas de chemin : une espace insécable (une chaîne vide ferait
+        // afficher la valeur brute par GLPI).
+        return '&nbsp;';
+    }
+
+    $path = PathCipher::create()->decrypt($stored);
+    if ($path === null) {
+        return htmlescape('—');
+    }
+    return htmlescape(LinkBuilder::fileName($path));
+}
+
+/**
+ * Critère de recherche sur « Chemin réseau » (hook addWhere).
+ *
+ * Option B : les chemins sont déchiffrés en PHP et filtrés (PathSearch) ;
+ * GLPI reçoit seulement la liste des documents correspondants.
+ *
+ * @param string     $link
+ * @param int|bool   $nott       Négation (« ne contient pas »).
+ * @param string     $itemtype
+ * @param int|string $search_option_id
+ * @param string     $val
+ * @param string     $searchtype contains, equals, notequals, empty…
+ *
+ * @return array<mixed>
+ */
+function plugin_officelinks_addWhere($link, $nott, $itemtype, $search_option_id, $val, $searchtype): array
+{
+    if ($itemtype !== Document::class || (int) $search_option_id !== DocumentPath::SEARCH_OPTION_ID) {
+        return [];
+    }
+
+    $column = Document::getTable() . '.id';
+    $paths  = DocumentPath::allDecrypted();
+
+    if ($searchtype === 'empty') {
+        // Documents sans chemin (une ligne indéchiffrable compte comme un chemin).
+        $with_path = DocumentPath::allDocumentIds();
+        $criteria  = $with_path === [] ? [$column => ['>', 0]] : ['NOT' => [$column => $with_path]];
+        return $nott ? ['NOT' => [$criteria]] : $criteria;
+    }
+
+    $value = is_string($val) ? $val : '';
+    if (trim($value) === '' && $searchtype === 'contains') {
+        // « contient » sans valeur : aucune restriction (comportement de GLPI).
+        return [$column => ['>', 0]];
+    }
+
+    $ids      = PathSearch::matchingIds($paths, (string) $searchtype, $value);
+    $criteria = $ids === [] ? [$column => 0] : [$column => $ids];
+    return $nott ? ['NOT' => $criteria] : $criteria;
 }
 
 /**
