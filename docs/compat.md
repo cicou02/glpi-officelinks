@@ -272,3 +272,17 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | `src/Session.php` | Cache du nombre d'entités, contrôle IDOR plus strict | Aucun : le plugin n'utilise ni jeton IDOR ni `canViewAllEntities()`. |
 | `src/DBmysql.php`, `DBmysqlIterator.php` | `getStatementResult()`, sous-requête des tables GLPI | Aucun : `request()`, `insert()`, `updateOrInsert()`, `delete()` inchangés. |
 | `SQLProvider.php` | `makeTextCriteria()` : paramètre optionnel `$match_empty_value` | Aucun : le plugin ne l'appelle pas directement. |
+
+## Chiffrement des chemins (2.0, étape 1)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| `GLPIKey::encrypt(string $string, ?string $key = null): string` | `src/GLPIKey.php:432` | `:439` | = (12.0.2 identique) : XChaCha20-Poly1305, nonce aléatoire (aussi en données associées), `base64(nonce . chiffré)`. **Clé illisible → renvoie `''`** : le plugin refuse alors d'enregistrer (`PathCipher`). |
+| `GLPIKey::decrypt(?string $string, ?string $key = null): ?string` | `:463` | `:470` | = ; clé illisible → renvoie la valeur reçue ; valeur altérée ou autre clé → `''` + `E_USER_WARNING`. `PathCipher::decrypt()` ramène ces cas à `null`. |
+| Clé | `config/glpicrypt.key` (`GLPIKey::__construct`, `GLPI_CONFIG_DIR`) | idem | À sauvegarder : sans elle, les chemins sont illisibles. |
+| `Hooks::SECURED_FIELDS` (`'secured_fields'`, colonnes `table.colonne`) | `src/Glpi/Plugin/Hooks.php:759`, lu par `GLPIKey::getFields()` `:284` | `:773`, `:282` | = ; `migrateFieldsInDb()` (rotation de clé `glpi:security:change_key`) rechiffre `glpi_plugin_officelinks_documents.unc_path`. Déclaré dans `plugin_init` avec le nom littéral. |
+| `Migration::__construct($ver, ?AbstractProgressIndicator $progress_indicator = null)` | `src/Migration.php:85` | `:84` | = ; sans indicateur de progression, aucun affichage. |
+| `Migration::changeField($table, $oldfield, $newfield, $type, $options = [])` + `executeMigration()` | `:508`, `:833` | `:440`, `:765` | = ; type `text` → `TEXT COLLATE … DEFAULT NULL`. `unc_path` : `VARCHAR(1024)` → `TEXT` (le texte chiffré dépasse 1024 octets pour un chemin long). |
+| `DBmysql::listFields($table, $usecache = true)` | `src/DBmysql.php:935` | `:884` | = ; type de la colonne avant migration (`$usecache = false`). |
+| `DBmysql::update($table, $params, $where, array $joins = [])` | `:1493` | `:1480` | = ; chiffrement des lignes 1.x (`DocumentPath::encryptLegacyRows()`). |
+| `DBmysqlIterator` implémente `Countable` | `src/DBmysqlIterator.php:47` | `:48` | = (`DocumentPath::exists()`). |

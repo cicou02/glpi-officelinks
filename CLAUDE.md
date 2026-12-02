@@ -56,13 +56,13 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 
 ## Données
 
-- Table `glpi_plugin_officelinks_documents` : `id`, `documents_id` (unique, référence `glpi_documents`), `unc_path` VARCHAR(1024), `date_creation`, `date_mod`. Charset, collation et signe de clé via les helpers de `DBConnection`.
+- Table `glpi_plugin_officelinks_documents` : `id`, `documents_id` (unique, référence `glpi_documents`), `unc_path` TEXT **chiffré** (`PathCipher` → `GLPIKey`, déclaré au hook `secured_fields` ; jamais de chemin en clair en base, refus si la clé est absente), `date_creation`, `date_mod`. Charset, collation et signe de clé via les helpers de `DBConnection`.
 - Configuration via `Config` (contexte `plugin:officelinks`) :
   - `allowed_roots` : liste de racines UNC autorisées ;
   - `drive_mappings` : lettre de lecteur → racine UNC (ex. `I:` → `\\internal.example.com\DFS\Informatique`) ;
   - `host_aliases` : chemin d'un serveur cible → chemin d'espace de noms DFS ;
   - `enable_file_links` : booléen, **désactivé par défaut**.
-- On stocke **uniquement le chemin UNC canonique**. L'URI est générée à l'affichage, pour pouvoir changer les règles de génération sans migrer de données.
+- On stocke **uniquement le chemin UNC canonique, chiffré**. L'URI est générée à l'affichage, pour pouvoir changer les règles de génération sans migrer de données.
 - La désinstallation supprime la table et la configuration.
 - Aucune valeur propre à l'entreprise (nom de domaine, racines) n'est écrite en dur dans le code : tout passe par la configuration.
 

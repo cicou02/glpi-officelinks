@@ -14,7 +14,8 @@ use DBmysql;
 /**
  * Accès à la table glpi_plugin_officelinks_documents (un chemin par document).
  *
- * Seul le chemin UNC canonique est stocké ; les URI sont générées à l'affichage.
+ * Seul le chemin UNC canonique est stocké, chiffré par GLPIKey (voir
+ * PathCipher) ; les URI sont générées à l'affichage.
  */
 final class DocumentPath
 {
@@ -47,8 +48,12 @@ final class DocumentPath
         return '…' . mb_substr($path, -(self::HISTORY_MAX_LENGTH - 1), null, 'UTF-8');
     }
 
+    /** Colonne chiffrée, déclarée au hook secured_fields (rotation de clé). */
+    public const SECURED_FIELD = self::TABLE . '.unc_path';
+
     /**
-     * Chemin UNC canonique du document, ou null s'il n'en a pas.
+     * Chemin UNC canonique (déchiffré) du document, ou null s'il n'en a pas
+     * ou s'il ne peut pas être déchiffré.
      */
     public static function get(int $documents_id): ?string
     {
@@ -63,13 +68,30 @@ final class DocumentPath
             'LIMIT'  => 1,
         ]);
         foreach ($iterator as $row) {
-            return (string) $row['unc_path'];
+            return PathCipher::create()->decrypt($row['unc_path'] ?? null);
         }
         return null;
     }
 
     /**
+     * Vrai si le document a une ligne (même indéchiffrable).
+     */
+    public static function exists(int $documents_id): bool
+    {
+        return $documents_id > 0
+            && count(self::db()->request([
+                'SELECT' => ['id'],
+                'FROM'   => self::TABLE,
+                'WHERE'  => ['documents_id' => $documents_id],
+                'LIMIT'  => 1,
+            ])) > 0;
+    }
+
+    /**
      * Crée ou remplace le chemin du document (chemin déjà normalisé et validé).
+     *
+     * @throws \RuntimeException Clé de chiffrement de GLPI indisponible :
+     *                           rien n'est écrit.
      */
     public static function save(int $documents_id, string $unc_path): void
     {
@@ -77,12 +99,13 @@ final class DocumentPath
             return;
         }
 
-        $now = $_SESSION['glpi_currenttime'] ?? date('Y-m-d H:i:s');
+        $encrypted = PathCipher::create()->encrypt($unc_path);
+        $now       = $_SESSION['glpi_currenttime'] ?? date('Y-m-d H:i:s');
 
-        if (self::get($documents_id) === null) {
+        if (!self::exists($documents_id)) {
             self::db()->insert(self::TABLE, [
                 'documents_id'  => $documents_id,
-                'unc_path'      => $unc_path,
+                'unc_path'      => $encrypted,
                 'date_creation' => $now,
                 'date_mod'      => $now,
             ]);
@@ -92,7 +115,7 @@ final class DocumentPath
         self::db()->updateOrInsert(
             self::TABLE,
             [
-                'unc_path' => $unc_path,
+                'unc_path' => $encrypted,
                 'date_mod' => $now,
             ],
             ['documents_id' => $documents_id]
@@ -108,6 +131,36 @@ final class DocumentPath
             return;
         }
         self::db()->delete(self::TABLE, ['documents_id' => $documents_id]);
+    }
+
+    /**
+     * Migration 1.x → 2.0 : chiffre les chemins encore stockés en clair.
+     * Idempotente (les valeurs déjà chiffrées sont ignorées).
+     *
+     * @return int Nombre de lignes chiffrées.
+     *
+     * @throws \RuntimeException Clé de chiffrement de GLPI indisponible.
+     */
+    public static function encryptLegacyRows(PathCipher $cipher): int
+    {
+        $count = 0;
+        $rows  = self::db()->request([
+            'SELECT' => ['id', 'unc_path'],
+            'FROM'   => self::TABLE,
+        ]);
+        foreach ($rows as $row) {
+            $value = (string) ($row['unc_path'] ?? '');
+            if (!PathCipher::isPlaintext($value)) {
+                continue;
+            }
+            self::db()->update(
+                self::TABLE,
+                ['unc_path' => $cipher->encrypt($value)],
+                ['id' => (int) $row['id']]
+            );
+            $count++;
+        }
+        return $count;
     }
 
     private static function db(): DBmysql

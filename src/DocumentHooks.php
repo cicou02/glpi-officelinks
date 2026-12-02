@@ -12,6 +12,7 @@ namespace GlpiPlugin\Officelinks;
 use Document;
 use Glpi\Application\View\TemplateRenderer;
 use Log;
+use RuntimeException;
 use Session;
 
 /**
@@ -245,7 +246,11 @@ final class DocumentHooks
     {
         $path = $item->input[self::FIELD] ?? null;
         if (is_string($path) && $path !== '') {
-            DocumentPath::save((int) $item->getID(), $path);
+            try {
+                DocumentPath::save((int) $item->getID(), $path);
+            } catch (RuntimeException) {
+                self::rejectNoKey();
+            }
         }
     }
 
@@ -294,13 +299,23 @@ final class DocumentHooks
         }
 
         try {
-            $item->input[self::FIELD] = PluginConfig::load()->createNormalizer()->normalize($raw);
-            return true;
+            $canonical = PluginConfig::load()->createNormalizer()->normalize($raw);
         } catch (InvalidPathException $e) {
             self::reject($e, $raw);
             $item->input = false;
             return false;
         }
+
+        // Fermé par défaut : sans clé de chiffrement, rien n'est enregistré
+        // (ni le document, ni le chemin).
+        if (!PathCipher::create()->isAvailable()) {
+            self::rejectNoKey();
+            $item->input = false;
+            return false;
+        }
+
+        $item->input[self::FIELD] = $canonical;
+        return true;
     }
 
     /**
@@ -318,7 +333,12 @@ final class DocumentHooks
         if ($path === '') {
             DocumentPath::delete($id);
         } else {
-            DocumentPath::save($id, $path);
+            try {
+                DocumentPath::save($id, $path);
+            } catch (RuntimeException) {
+                self::rejectNoKey();
+                return;
+            }
         }
 
         // Même condition que CommonDBTM::update() pour historiser.
@@ -346,6 +366,18 @@ final class DocumentHooks
             mb_strimwidth(trim($raw), 0, 200, '…', 'UTF-8')
         );
         Session::addMessageAfterRedirect(htmlescape($message), false, ERROR);
+    }
+
+    /**
+     * Message : clé de chiffrement de GLPI indisponible.
+     */
+    private static function rejectNoKey(): void
+    {
+        Session::addMessageAfterRedirect(
+            htmlescape(__('Network path not saved: the GLPI encryption key is unavailable. Contact your administrator.', 'officelinks')),
+            false,
+            ERROR
+        );
     }
 
     /**

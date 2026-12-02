@@ -10,6 +10,7 @@
 use Glpi\DBAL\QuerySubQuery;
 use GlpiPlugin\Officelinks\DocumentPath;
 use GlpiPlugin\Officelinks\Maintenance;
+use GlpiPlugin\Officelinks\PathCipher;
 use GlpiPlugin\Officelinks\PluginConfig;
 use GlpiPlugin\Officelinks\Settings;
 
@@ -31,6 +32,18 @@ function plugin_officelinks_install(array $args = []): bool
     /** @var DBmysql $DB */
     global $DB;
 
+    // Sans clé de chiffrement lisible, l'installation échoue sans rien
+    // modifier (ni table, ni données, ni configuration).
+    $cipher = PathCipher::create();
+    if (!$cipher->isAvailable()) {
+        Session::addMessageAfterRedirect(
+            htmlescape(__('OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted.', 'officelinks')),
+            false,
+            ERROR
+        );
+        return false;
+    }
+
     if (!$DB->tableExists(DocumentPath::TABLE)) {
         $charset   = DBConnection::getDefaultCharset();
         $collation = DBConnection::getDefaultCollation();
@@ -41,7 +54,7 @@ function plugin_officelinks_install(array $args = []): bool
             "CREATE TABLE `" . DocumentPath::TABLE . "` (
                 `id` int {$sign} NOT NULL AUTO_INCREMENT,
                 `documents_id` int {$sign} NOT NULL DEFAULT '0',
-                `unc_path` varchar(1024) NOT NULL DEFAULT '',
+                `unc_path` text COLLATE {$collation} DEFAULT NULL,
                 `date_creation` timestamp NULL DEFAULT NULL,
                 `date_mod` timestamp NULL DEFAULT NULL,
                 PRIMARY KEY (`id`),
@@ -51,6 +64,17 @@ function plugin_officelinks_install(array $args = []): bool
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collation} ROW_FORMAT=DYNAMIC"
         );
     }
+
+    // 2.0 : chemins chiffrés (PathCipher / GLPIKey). Le texte chiffré est
+    // plus long que le chemin : la colonne passe de VARCHAR(1024) à TEXT,
+    // puis les chemins encore en clair (1.x) sont chiffrés.
+    $fields = $DB->listFields(DocumentPath::TABLE, false);
+    if (strtolower((string) ($fields['unc_path']['Type'] ?? '')) !== 'text') {
+        $migration = new Migration(PLUGIN_OFFICELINKS_VERSION);
+        $migration->changeField(DocumentPath::TABLE, 'unc_path', 'unc_path', 'text');
+        $migration->executeMigration();
+    }
+    DocumentPath::encryptLegacyRows($cipher);
 
     // Chemins orphelins : document purgé pendant que le plugin était
     // désactivé (hook item_purge non appelé). Supprimés pour qu'un identifiant

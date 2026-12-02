@@ -4,6 +4,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Sécurité (2.0, en cours)
+
+- Chemins réseau **chiffrés en base** avec la clé de GLPI (`GLPIKey`,
+  `config/glpicrypt.key`) ; colonne déclarée au hook `secured_fields`
+  (rotation de clé `glpi:security:change_key`). Sans clé lisible, aucun
+  chemin n'est enregistré.
+- Migration : colonne `unc_path` en `TEXT`, chemins existants chiffrés à la
+  mise à jour. **Irréversible sans sauvegarde** de la base : une version 1.x
+  réinstallée afficherait le texte chiffré. Sauvegarder aussi
+  `config/glpicrypt.key`.
+
 ### Modifié
 
 - Recette fonctionnelle validée sur GLPI 12.0.2 (README, `docs/compat.md`).

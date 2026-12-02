@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/DocumentHooks.php:364
+#: src/DocumentHooks.php:396
 msgid "\"..\" is not allowed in the path"
 msgstr "« .. » est interdit dans le chemin"
 
@@ -47,7 +47,7 @@ msgstr "Alias d'hôtes"
 msgid "Installed version: %s"
 msgstr "Version installée : %s"
 
-#: hook.php:108 templates/document_field.html.twig:71
+#: hook.php:132 templates/document_field.html.twig:71
 msgid "Network path"
 msgstr "Chemin réseau"
 
@@ -55,7 +55,11 @@ msgstr "Chemin réseau"
 msgid "Network path actions"
 msgstr "Actions sur le chemin réseau"
 
-#: src/DocumentHooks.php:344
+#: src/DocumentHooks.php:377
+msgid "Network path not saved: the GLPI encryption key is unavailable. Contact your administrator."
+msgstr "Chemin réseau non enregistré : la clé de chiffrement de GLPI est indisponible. Contactez votre administrateur."
+
+#: src/DocumentHooks.php:364
 msgid "Network path rejected: %1$s (%2$s)"
 msgstr "Chemin réseau refusé : %1$s (%2$s)"
 
@@ -75,6 +79,10 @@ msgstr "OfficeLinks %1$s est disponible (version installée : %2$s)."
 msgid "OfficeLinks configuration"
 msgstr "Configuration d'OfficeLinks"
 
+#: hook.php:40
+msgid "OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted."
+msgstr "OfficeLinks : la clé de chiffrement de GLPI (config/glpicrypt.key) est indisponible ; les chemins réseau ne peuvent pas être chiffrés."
+
 #: templates/config.html.twig:62
 msgid "One UNC root per line. Only files located under one of these roots can be linked to a document. Matching is case-insensitive and done folder by folder."
 msgstr "Une racine UNC par ligne. Seuls les fichiers situés sous l'une de ces racines peuvent être liés à un document. La comparaison ignore la casse et se fait dossier par dossier."
@@ -91,7 +99,7 @@ msgstr "Une correspondance par ligne : lettre de lecteur = chemin UNC. Les chemi
 msgid "Open in %s"
 msgstr "Ouvrir dans %s"
 
-#: src/DocumentHooks.php:161
+#: src/DocumentHooks.php:162
 msgid "Opens with %s."
 msgstr "S'ouvre avec %s."
 
@@ -119,7 +127,7 @@ msgstr "Certaines entrées enregistrées sont invalides et sont ignorées. Elles
 msgid "The configuration was not saved. Please fix the following lines:"
 msgstr "La configuration n'a pas été enregistrée. Corrigez les lignes suivantes :"
 
-#: src/DocumentHooks.php:160
+#: src/DocumentHooks.php:161
 msgid "The network path will be removed when the document is saved."
 msgstr "Le chemin réseau sera supprimé à l'enregistrement du document."
 
@@ -127,7 +135,7 @@ msgstr "Le chemin réseau sera supprimé à l'enregistrement du document."
 msgid "The saved path is no longer allowed (%s): opening links are disabled."
 msgstr "Le chemin enregistré n'est plus autorisé (%s) : les liens d'ouverture sont désactivés."
 
-#: src/DocumentHooks.php:159
+#: src/DocumentHooks.php:160
 msgid "This path will be rejected:"
 msgstr "Ce chemin sera refusé :"
 
@@ -139,15 +147,15 @@ msgstr "Chemin UNC du fichier sur le partage réseau. Collez-le depuis l'Explora
 msgid "Unable to copy the path. Select it and press Ctrl+C."
 msgstr "Impossible de copier le chemin. Sélectionnez-le puis appuyez sur Ctrl+C."
 
-#: src/DocumentHooks.php:158
+#: src/DocumentHooks.php:159
 msgid "Will be saved as:"
 msgstr "Sera enregistré ainsi :"
 
-#: src/DocumentHooks.php:362
+#: src/DocumentHooks.php:394
 msgid "\\\\?\\ and \\\\.\\ paths are not allowed"
 msgstr "les chemins \\\\?\\ et \\\\.\\ sont interdits"
 
-#: src/DocumentHooks.php:361
+#: src/DocumentHooks.php:393
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr "un chemin UNC (\\\\serveur\\partage\\...) ou une lettre de lecteur configurée est attendu"
 
@@ -167,7 +175,7 @@ msgstr "chemin UNC invalide (\\\\serveur\\partage attendu)"
 msgid "invalid drive letter (A: to Z: expected)"
 msgstr "lettre de lecteur invalide (A: à Z: attendu)"
 
-#: src/DocumentHooks.php:367
+#: src/DocumentHooks.php:399
 msgid "no allowed root is configured, contact your administrator"
 msgstr "aucune racine autorisée n'est configurée, contactez votre administrateur"
 
@@ -179,34 +187,34 @@ msgstr "la source et la cible sont identiques"
 msgid "target is not under an allowed root"
 msgstr "la cible n'est sous aucune racine autorisée"
 
-#: src/DocumentHooks.php:365
+#: src/DocumentHooks.php:397
 msgid "the path contains a character forbidden by Windows"
 msgstr "le chemin contient un caractère interdit par Windows"
 
-#: src/DocumentHooks.php:360
+#: src/DocumentHooks.php:392
 msgid "the path contains control characters"
 msgstr "le chemin contient des caractères de contrôle"
 
-#: src/DocumentHooks.php:359
+#: src/DocumentHooks.php:391
 msgid "the path contains invalid characters"
 msgstr "le chemin contient des caractères invalides"
 
-#: src/DocumentHooks.php:357
+#: src/DocumentHooks.php:389
 msgid "the path is empty"
 msgstr "le chemin est vide"
 
-#: src/DocumentHooks.php:368
+#: src/DocumentHooks.php:400
 msgid "the path is outside the allowed roots"
 msgstr "le chemin n'est sous aucune racine autorisée"
 
-#: src/DocumentHooks.php:358
+#: src/DocumentHooks.php:390
 msgid "the path is too long"
 msgstr "le chemin est trop long"
 
-#: src/DocumentHooks.php:366
+#: src/DocumentHooks.php:398
 msgid "the path must designate a file, not a folder"
 msgstr "le chemin doit désigner un fichier, pas un dossier"
 
-#: src/DocumentHooks.php:363
+#: src/DocumentHooks.php:395
 msgid "this drive letter is not configured"
 msgstr "cette lettre de lecteur n'est pas configurée"
