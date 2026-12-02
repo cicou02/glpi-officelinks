@@ -329,3 +329,13 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; liste masquée (capture `{% set %}` échappée). |
 | Macro `textareaField(name, value, label, options)` | `fields_macros.html.twig:220-244` | `:224-248` | Identique ; champs « Ajouter ». |
 | Macros du même template via `_self` (import automatique, Twig ≥ 2.11) | Twig `^3.27` ; utilisé par le cœur (`_self.field()` dans `fields_macros.html.twig`) | idem | Macro `entries()` de `config.html.twig`. |
+
+## Corrections de l'audit de sécurité 2.0 (F1, F2, F3)
+
+| API | 11.0.8 | 12.0.1 / 12.0.2 | Remarque |
+|---|---|---|---|
+| `CommonGLPI::canView(): bool` (droit `document` en lecture ; non surchargé par `Document`) | `src/CommonGLPI.php:212` | `:286` / `:286` | = ; garde des hooks `addWhere` et `giveItem` : GLPI les appelle aussi pour un critère ou une colonne « méta » (Document lié à un ticket, un changement, la FAQ, un matériel…) sans vérifier ce droit (`SearchEngine::getMetaItemtypeAvailable()`, `SQLProvider::constructCriteriaSQL()`). Sans droit : critère `glpi_documents.id = 0`, cellule `&nbsp;`, aucun déchiffrement. |
+| `getEntitiesRestrictCriteria($table = '', $field = '', $value = '', $is_recursive = false, $complete_request = false)` | `src/autoload/dbutils-aliases.php:706`, `src/DbUtils.php:908` | `:653`, `:919` (paramètres typés) | Appel `('glpi_documents', '', '', true)` compatible ; entités actives de la session, ancêtres si `is_recursive`. Limite le déchiffrement de la recherche aux documents visibles (`DocumentPath::visibleDecrypted()`), car la liste `glpi_documents.id IN (…)` apparaît dans le SQL renvoyé par l'API v1 (`rawdata=1` : valeurs en clair en 11, un `?` par valeur dans `sql.raw.WHERE` en 12). |
+| Alias de la table Document dans une recherche méta (`SQLProvider::getMetaTableUniqueSuffix()`) | `src/Glpi/Search/Provider/SQLProvider.php:7020-7034` | 12.0.2 `:8214` | Pas de suffixe pour Document : le critère du plugin sur `glpi_documents.id` s'applique aussi à la jointure méta (d'où le garde ci-dessus). |
+| `INNER JOIN` dans les critères de `$DB->request()` | `src/DBmysqlIterator.php` | idem | = ; `DocumentPath::scopedQuery()`, vérifié avec le vrai `DBmysqlIterator` de 11.0.8 et 12.0.2. |
+| `Config::getConfigurationValues($context, $names)` (valeur chiffrée brute) | `src/Config.php:1344` | `:1326` | = ; `PluginConfig::listVersions()` : empreinte SHA-256 de la valeur chiffrée de chaque liste (`version_<champ>` du formulaire), qui change à chaque enregistrement (nonce) et ne révèle rien. |

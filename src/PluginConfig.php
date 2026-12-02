@@ -58,6 +58,23 @@ final class PluginConfig
     }
 
     /**
+     * Empreinte de version de chaque liste (page de configuration), calculée
+     * sur la valeur chiffrée stockée : voir Settings::listVersion().
+     *
+     * @return array<string, string>
+     */
+    public static function listVersions(): array
+    {
+        $raw      = Config::getConfigurationValues(self::CONTEXT, self::SECURED_KEYS);
+        $versions = [];
+        foreach (self::SECURED_KEYS as $name) {
+            $value           = $raw[$name] ?? null;
+            $versions[$name] = Settings::listVersion(is_string($value) ? $value : null);
+        }
+        return $versions;
+    }
+
+    /**
      * Enregistre les réglages (toutes les clés), chiffrés par GLPI.
      *
      * @throws RuntimeException Clé de chiffrement indisponible ou réglages

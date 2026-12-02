@@ -44,13 +44,20 @@ réversible sans sauvegarde ; voir le README, « Mise à jour de 1.x vers 2.0 »
   colonne affiche le nom du fichier (jamais le chemin) ; la recherche porte
   sur le chemin complet, déchiffré et filtré côté serveur (« contient »,
   « est », « n'est pas », « est vide », casse ignorée). Tri désactivé sur
-  cette colonne.
+  cette colonne. La recherche ne porte que sur les documents que
+  l'utilisateur peut lire (droit de lecture des Documents et entités
+  actives) : sans ce droit, y compris depuis une recherche sur les tickets,
+  la FAQ ou les matériels, aucun chemin n'est déchiffré ni comparé, et la
+  colonne reste vide ; la requête SQL générée ne mentionne aucun document
+  d'une autre entité.
 - **Page de configuration en écriture seule** : les racines, lecteurs et
   alias enregistrés sont affichés partiellement masqués
   (`\\int•••\DFS\Inf•••`) et ne sont jamais envoyés en entier au
   navigateur ; une case supprime une entrée, un champ « Ajouter » en crée.
   Les erreurs sur une entrée existante affichent sa forme masquée. Une liste
-  modifiée entre-temps par un autre administrateur n'est pas écrasée.
+  modifiée entre-temps (autre administrateur, formulaire renvoyé) n'est pas
+  écrasée : chaque liste porte l'empreinte de sa valeur enregistrée, et rien
+  n'est appliqué ni recoché si elle a changé.
 
 ### Supprimé
 

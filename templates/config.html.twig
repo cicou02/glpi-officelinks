@@ -61,15 +61,15 @@
         </p>
 
         <div class="row">
-            {{ _self.entries('allowed_roots', __('Allowed roots', 'officelinks'), masked.allowed_roots, remove.allowed_roots, add.allowed_roots,
+            {{ _self.entries('allowed_roots', __('Allowed roots', 'officelinks'), masked.allowed_roots, versions.allowed_roots, remove.allowed_roots, add.allowed_roots,
                 __('One UNC root per line. Only files located under one of these roots can be linked to a document. Matching is case-insensitive and done folder by folder.', 'officelinks'),
                 '\\\\internal.example.com\\DFS\\Informatique') }}
 
-            {{ _self.entries('drive_mappings', __('Drive letter mappings', 'officelinks'), masked.drive_mappings, remove.drive_mappings, add.drive_mappings,
+            {{ _self.entries('drive_mappings', __('Drive letter mappings', 'officelinks'), masked.drive_mappings, versions.drive_mappings, remove.drive_mappings, add.drive_mappings,
                 __('One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path.', 'officelinks'),
                 'I: = \\\\internal.example.com\\DFS\\Informatique') }}
 
-            {{ _self.entries('host_aliases', __('Host aliases', 'officelinks'), masked.host_aliases, remove.host_aliases, add.host_aliases,
+            {{ _self.entries('host_aliases', __('Host aliases', 'officelinks'), masked.host_aliases, versions.host_aliases, remove.host_aliases, add.host_aliases,
                 __('One alias per line: target server path = DFS namespace path. Paths entered with the target server are rewritten to the DFS namespace.', 'officelinks'),
                 '\\\\srv-files01\\Informatique$ = \\\\internal.example.com\\DFS\\Informatique') }}
         </div>
@@ -85,13 +85,14 @@
 
 {#
  # Liste masquée d'un réglage (cases « Supprimer ») et champ d'ajout.
- # count_<champ> permet au serveur de détecter une liste modifiée entre-temps.
+ # version_<champ> (empreinte de la valeur chiffrée stockée) permet au serveur
+ # de détecter une liste modifiée entre-temps (audit 2.0, F3).
  #}
-{% macro entries(name, label, masked_entries, removed, added, help, example) %}
+{% macro entries(name, label, masked_entries, version, removed, added, help, example) %}
     {% import 'components/form/fields_macros.html.twig' as fields %}
 
     {% set list %}
-        <input type="hidden" name="count_{{ name }}" value="{{ masked_entries|length }}">
+        <input type="hidden" name="version_{{ name }}" value="{{ version }}">
         {% if masked_entries is empty %}
             <span class="text-muted">{{ __('None', 'officelinks') }}</span>
         {% else %}

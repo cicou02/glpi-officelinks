@@ -189,6 +189,13 @@ function plugin_officelinks_giveItem($itemtype, $search_option_id, $data, $key):
         return '';
     }
 
+    // GLPI appelle aussi ce hook pour une colonne « méta » d'une recherche sur
+    // les tickets, la FAQ, les matériels… sans vérifier le droit de lecture
+    // des Documents : rien n'est déchiffré sans ce droit.
+    if (!Document::canView()) {
+        return '&nbsp;';
+    }
+
     $stored = $data[$key][0]['name'] ?? null;
     if (!is_string($stored) || $stored === '') {
         // Pas de chemin : une espace insécable (une chaîne vide ferait
@@ -224,25 +231,20 @@ function plugin_officelinks_addWhere($link, $nott, $itemtype, $search_option_id,
         return [];
     }
 
-    $column = Document::getTable() . '.id';
-    $paths  = DocumentPath::allDecrypted();
+    // Droit de lecture des Documents (critère « méta » depuis une autre
+    // recherche) et restriction aux entités actives de l'utilisateur : voir
+    // PathSearch::whereCriteria(). Le déchiffrement n'a lieu qu'à la demande.
+    $scope = getEntitiesRestrictCriteria(Document::getTable(), '', '', true);
 
-    if ($searchtype === 'empty') {
-        // Documents sans chemin (une ligne indéchiffrable compte comme un chemin).
-        $with_path = DocumentPath::allDocumentIds();
-        $criteria  = $with_path === [] ? [$column => ['>', 0]] : ['NOT' => [$column => $with_path]];
-        return $nott ? ['NOT' => [$criteria]] : $criteria;
-    }
-
-    $value = is_string($val) ? $val : '';
-    if (trim($value) === '' && $searchtype === 'contains') {
-        // « contient » sans valeur : aucune restriction (comportement de GLPI).
-        return [$column => ['>', 0]];
-    }
-
-    $ids      = PathSearch::matchingIds($paths, (string) $searchtype, $value);
-    $criteria = $ids === [] ? [$column => 0] : [$column => $ids];
-    return $nott ? ['NOT' => $criteria] : $criteria;
+    return PathSearch::whereCriteria(
+        Document::getTable() . '.id',
+        Document::canView(),
+        static fn (): array => DocumentPath::visibleDecrypted($scope),
+        static fn (): array => DocumentPath::visibleDocumentIds($scope),
+        $nott,
+        $val,
+        (string) $searchtype
+    );
 }
 
 /**

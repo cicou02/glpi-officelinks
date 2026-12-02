@@ -117,19 +117,20 @@ final class DocumentPath
     }
 
     /**
-     * Tous les chemins déchiffrés, par identifiant de document (recherche,
-     * option B). Les valeurs indéchiffrables sont ignorées.
+     * Chemins déchiffrés des documents visibles, par identifiant de document
+     * (recherche, option B). Les valeurs indéchiffrables sont ignorées.
+     *
+     * @param array<mixed> $scope Critères sur glpi_documents (restriction
+     *                            d'entité de l'utilisateur) : seuls ces
+     *                            documents sont déchiffrés (audit 2.0, F1).
      *
      * @return array<int, string>
      */
-    public static function allDecrypted(): array
+    public static function visibleDecrypted(array $scope): array
     {
         $cipher = PathCipher::create();
         $paths  = [];
-        $rows   = self::db()->request([
-            'SELECT' => ['documents_id', 'unc_path'],
-            'FROM'   => self::TABLE,
-        ]);
+        $rows   = self::db()->request(self::scopedQuery([self::TABLE . '.documents_id', self::TABLE . '.unc_path'], $scope));
         foreach ($rows as $row) {
             $path = $cipher->decrypt($row['unc_path'] ?? null);
             if ($path !== null) {
@@ -140,17 +141,45 @@ final class DocumentPath
     }
 
     /**
-     * Identifiants des documents ayant une ligne (chemin enregistré).
+     * Identifiants des documents visibles ayant une ligne (chemin enregistré).
+     *
+     * @param array<mixed> $scope Voir visibleDecrypted().
      *
      * @return list<int>
      */
-    public static function allDocumentIds(): array
+    public static function visibleDocumentIds(array $scope): array
     {
         $ids = [];
-        foreach (self::db()->request(['SELECT' => ['documents_id'], 'FROM' => self::TABLE]) as $row) {
+        foreach (self::db()->request(self::scopedQuery([self::TABLE . '.documents_id'], $scope)) as $row) {
             $ids[] = (int) $row['documents_id'];
         }
         return $ids;
+    }
+
+    /**
+     * Requête sur la table du plugin, jointe aux documents et restreinte par
+     * $scope.
+     *
+     * @param list<string> $select
+     * @param array<mixed> $scope
+     *
+     * @return array<string, mixed>
+     */
+    private static function scopedQuery(array $select, array $scope): array
+    {
+        return [
+            'SELECT'     => $select,
+            'FROM'       => self::TABLE,
+            'INNER JOIN' => [
+                'glpi_documents' => [
+                    'ON' => [
+                        self::TABLE      => 'documents_id',
+                        'glpi_documents' => 'id',
+                    ],
+                ],
+            ],
+            'WHERE'      => $scope,
+        ];
     }
 
     /**

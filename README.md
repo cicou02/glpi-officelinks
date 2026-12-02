@@ -191,7 +191,9 @@ The path is also:
 - **searchable**: "Network path" column (file name) and criterion in
   *Management > Documents*; the search covers the full path ("contains",
   "is", "is not", "is empty", case-insensitive, `^` and `$` anchors); the
-  column cannot be sorted;
+  column cannot be sorted. Only documents the user can read are searched
+  (document read right and active entities); without that right, even from
+  a ticket, knowledge base or asset search, no path is decrypted or compared;
 - **tracked**: every change adds a line to the document's *Historical* tab,
   without the value (`********`).
 
@@ -221,6 +223,10 @@ The interface is available in English and French.
   shows its location, and a copied path is in the clipboard.
 - Database backups and binary logs made **before** the 2.0 upgrade still
   contain paths in clear.
+- **Changing the GLPI key** (`glpi:security:change_key`): the plugin must be
+  **active and updated to 2.0** first. GLPI re-encrypts only the fields of
+  active plugins; otherwise the paths and the configuration stay encrypted
+  with the old key and become unreadable.
 
 ## Workstation deployment (Group Policy)
 

@@ -259,4 +259,90 @@ final class SettingsTest extends TestCase
             Settings::ignoredStoredEntries($stored)
         );
     }
+
+    // --- readForm() : page de configuration en écriture seule (audit 2.0, F3) ---
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private static function formEntries(array $roots): array
+    {
+        return ['allowed_roots' => $roots, 'drive_mappings' => [], 'host_aliases' => []];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function formVersions(string $roots_raw): array
+    {
+        return [
+            'allowed_roots'  => Settings::listVersion($roots_raw),
+            'drive_mappings' => Settings::listVersion('d'),
+            'host_aliases'   => Settings::listVersion('h'),
+        ];
+    }
+
+    public function testReadFormAppliesRemovalWhenVersionsMatch(): void
+    {
+        $versions = self::formVersions('chiffre-1');
+        $form = Settings::readForm(self::formEntries(['\\\\h\\A', '\\\\h\\Bad', '\\\\h\\C']), $versions, [
+            'remove_allowed_roots'   => ['1', 'x', '9', ['2']],
+            'add_allowed_roots'      => '\\\\h\\D',
+            'version_allowed_roots'  => $versions['allowed_roots'],
+            'version_drive_mappings' => $versions['drive_mappings'],
+            'version_host_aliases'   => $versions['host_aliases'],
+        ]);
+        $this->assertFalse($form['stale']);
+        $this->assertSame([1], $form['remove']['allowed_roots']);
+        $this->assertSame('\\\\h\\D', $form['add']['allowed_roots']);
+    }
+
+    public function testReadFormRefusesSameLengthConcurrentChange(): void
+    {
+        // Admin1 voit [A, Bad, C] (version 1) et coche Bad. Entre-temps, admin2
+        // retire A et ajoute D : même nombre d'entrées, nouvelle valeur chiffrée.
+        $shown = self::formVersions('chiffre-1');
+        $now   = self::formVersions('chiffre-2');
+        $form  = Settings::readForm(self::formEntries(['\\\\h\\Bad', '\\\\h\\C', '\\\\h\\D']), $now, [
+            'remove_allowed_roots'   => ['1'],
+            'version_allowed_roots'  => $shown['allowed_roots'],
+            'version_drive_mappings' => $shown['drive_mappings'],
+            'version_host_aliases'   => $shown['host_aliases'],
+        ]);
+        $this->assertTrue($form['stale']);
+        // Rien n'est recoché sur la nouvelle liste.
+        $this->assertSame(['allowed_roots' => [], 'drive_mappings' => [], 'host_aliases' => []], $form['remove']);
+    }
+
+    public function testReadFormRefusesReplayAfterSave(): void
+    {
+        // Même contenu réenregistré : nouveau nonce, donc nouvelle version.
+        $this->assertNotSame(Settings::listVersion('chiffre-1'), Settings::listVersion('chiffre-1b'));
+        $old  = self::formVersions('chiffre-1');
+        $form = Settings::readForm(self::formEntries(['\\\\h\\A', '\\\\h\\B']), self::formVersions('chiffre-1b'), [
+            'remove_allowed_roots'   => ['0'],
+            'version_allowed_roots'  => $old['allowed_roots'],
+            'version_drive_mappings' => $old['drive_mappings'],
+            'version_host_aliases'   => $old['host_aliases'],
+        ]);
+        $this->assertTrue($form['stale']);
+    }
+
+    public function testReadFormMissingOrInvalidVersionIsStale(): void
+    {
+        $versions = self::formVersions('chiffre-1');
+        $entries  = self::formEntries(['\\\\h\\A']);
+        $this->assertTrue(Settings::readForm($entries, $versions, ['remove_allowed_roots' => ['0']])['stale']);
+        $this->assertTrue(Settings::readForm($entries, $versions, [
+            'version_allowed_roots'  => [$versions['allowed_roots']],
+            'version_drive_mappings' => $versions['drive_mappings'],
+            'version_host_aliases'   => $versions['host_aliases'],
+        ])['stale']);
+    }
+
+    public function testListVersionRevealsNothing(): void
+    {
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', Settings::listVersion('secret'));
+        $this->assertSame(Settings::listVersion(''), Settings::listVersion(null));
+    }
 }

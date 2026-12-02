@@ -71,6 +71,64 @@ final class PathSearch
         return $ids;
     }
 
+    /**
+     * Critère SQL renvoyé à GLPI par le hook addWhere (option « Chemin réseau »).
+     *
+     * Sécurité (audit 2.0, F1 et F2) :
+     * - sans droit de lecture des Documents, aucun déchiffrement et aucune
+     *   correspondance : GLPI appelle aussi ce hook pour un critère « méta »
+     *   ajouté à une recherche sur les tickets, changements, FAQ, matériels…,
+     *   sans vérifier ce droit ;
+     * - les chemins et identifiants fournis par $paths et $with_path sont
+     *   limités aux entités visibles par l'appelant : la liste d'identifiants
+     *   apparaît dans le texte SQL (renvoyé par l'API v1 avec rawdata=1) et ne
+     *   doit rien révéler des autres entités.
+     *
+     * Ne jamais renvoyer [] : GLPI se rabattrait sur un LIKE sur le texte
+     * chiffré.
+     *
+     * @param string                       $column     Colonne d'identifiant (glpi_documents.id).
+     * @param bool                         $can_view   Document::canView() pour l'utilisateur courant.
+     * @param callable(): array<int,string> $paths     Chemins déchiffrés visibles, par document.
+     * @param callable(): list<int>        $with_path  Documents visibles ayant une ligne.
+     * @param mixed                        $nott       Négation demandée par GLPI.
+     * @param mixed                        $val        Valeur saisie.
+     *
+     * @return array<mixed>
+     */
+    public static function whereCriteria(
+        string $column,
+        bool $can_view,
+        callable $paths,
+        callable $with_path,
+        mixed $nott,
+        mixed $val,
+        string $searchtype
+    ): array {
+        $none = [$column => 0];
+        if (!$can_view) {
+            // Ni « NOT » ni « vide » : aucun document, quelle que soit la demande.
+            return $none;
+        }
+
+        if ($searchtype === 'empty') {
+            // Documents sans chemin (une ligne indéchiffrable compte comme un chemin).
+            $ids      = $with_path();
+            $criteria = $ids === [] ? [$column => ['>', 0]] : ['NOT' => [$column => $ids]];
+            return $nott ? ['NOT' => [$criteria]] : $criteria;
+        }
+
+        $value = is_string($val) ? $val : '';
+        if (trim($value) === '' && $searchtype === 'contains') {
+            // « contient » sans valeur : aucune restriction (comportement de GLPI).
+            return [$column => ['>', 0]];
+        }
+
+        $ids      = self::matchingIds($paths(), $searchtype, $value);
+        $criteria = $ids === [] ? $none : [$column => $ids];
+        return $nott ? ['NOT' => $criteria] : $criteria;
+    }
+
     private static function fold(string $value): string
     {
         return mb_strtolower($value, 'UTF-8');

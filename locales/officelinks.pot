@@ -10,15 +10,15 @@ msgstr ""
 msgid "\"..\" is not allowed in the path"
 msgstr ""
 
-#: front/config.form.php:95
+#: front/config.form.php:86
 msgid "%1$s (ignored entries: %2$d)"
 msgstr ""
 
-#: src/PluginConfig.php:145
+#: src/PluginConfig.php:162
 msgid "%1$s, added line %2$d: %3$s (%4$s)"
 msgstr ""
 
-#: src/PluginConfig.php:144
+#: src/PluginConfig.php:161
 msgid "%1$s, existing entry %2$d: %3$s (%4$s)"
 msgstr ""
 
@@ -26,15 +26,15 @@ msgstr ""
 msgid "A network path is saved (hidden). Enter a new path to replace it; leave the field empty to keep it."
 msgstr ""
 
-#: templates/config.html.twig:121
+#: templates/config.html.twig:122
 msgid "Add: %s"
 msgstr ""
 
-#: front/config.form.php:89 src/PluginConfig.php:124 templates/config.html.twig:64
+#: front/config.form.php:80 src/PluginConfig.php:141 templates/config.html.twig:64
 msgid "Allowed roots"
 msgstr ""
 
-#: front/config.form.php:70
+#: front/config.form.php:61
 msgid "Configuration saved."
 msgstr ""
 
@@ -42,11 +42,11 @@ msgstr ""
 msgid "Copy path"
 msgstr ""
 
-#: front/config.form.php:90 src/PluginConfig.php:125 templates/config.html.twig:68
+#: front/config.form.php:81 src/PluginConfig.php:142 templates/config.html.twig:68
 msgid "Drive letter mappings"
 msgstr ""
 
-#: front/config.form.php:91 src/PluginConfig.php:126 templates/config.html.twig:72
+#: front/config.form.php:82 src/PluginConfig.php:143 templates/config.html.twig:72
 msgid "Host aliases"
 msgstr ""
 
@@ -78,11 +78,11 @@ msgstr ""
 msgid "No allowed root is configured: network paths cannot be saved on documents."
 msgstr ""
 
-#: templates/config.html.twig:96
+#: templates/config.html.twig:97
 msgid "None"
 msgstr ""
 
-#: front/config.form.php:98
+#: front/config.form.php:89
 msgid "OfficeLinks"
 msgstr ""
 
@@ -138,11 +138,11 @@ msgstr ""
 msgid "Some stored entries are invalid and are ignored. They will be removed the next time this configuration is saved."
 msgstr ""
 
-#: front/config.form.php:74
+#: front/config.form.php:65
 msgid "The GLPI encryption key is unavailable: the configuration cannot be saved encrypted."
 msgstr ""
 
-#: front/config.form.php:61
+#: front/config.form.php:52
 msgid "The configuration was changed in the meantime. Reload the page and try again."
 msgstr ""
 
@@ -182,19 +182,19 @@ msgstr ""
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr ""
 
-#: src/PluginConfig.php:134
+#: src/PluginConfig.php:151
 msgid "already defined on a previous line"
 msgstr ""
 
-#: src/PluginConfig.php:133
+#: src/PluginConfig.php:150
 msgid "expected format: source = target"
 msgstr ""
 
-#: src/PluginConfig.php:131
+#: src/PluginConfig.php:148
 msgid "invalid UNC path (\\\\server\\share expected)"
 msgstr ""
 
-#: src/PluginConfig.php:132
+#: src/PluginConfig.php:149
 msgid "invalid drive letter (A: to Z: expected)"
 msgstr ""
 
@@ -206,15 +206,15 @@ msgstr ""
 msgid "no allowed root is configured, contact your administrator"
 msgstr ""
 
-#: templates/config.html.twig:106
+#: templates/config.html.twig:107
 msgid "remove"
 msgstr ""
 
-#: src/PluginConfig.php:136
+#: src/PluginConfig.php:153
 msgid "source and target are identical"
 msgstr ""
 
-#: src/PluginConfig.php:135
+#: src/PluginConfig.php:152
 msgid "target is not under an allowed root"
 msgstr ""
 

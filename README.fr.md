@@ -202,7 +202,11 @@ Le chemin est aussi :
 - **recherchable** : colonne « Chemin réseau » (nom du fichier) et critère dans
   *Gestion > Documents* ; la recherche porte sur le chemin complet
   (« contient », « est », « n'est pas », « est vide », sans tenir compte de la
-  casse, ancres `^` et `$`) ; la colonne ne se trie pas ;
+  casse, ancres `^` et `$`) ; la colonne ne se trie pas. Seuls les documents
+  que l'utilisateur peut lire sont recherchés (droit de lecture des Documents
+  et entités actives) ; sans ce droit, même depuis une recherche sur les
+  tickets, la base de connaissances ou les matériels, aucun chemin n'est
+  déchiffré ni comparé ;
 - **historisé** : chaque changement ajoute une ligne dans l'onglet
   *Historique* du document, sans la valeur (`********`).
 
@@ -234,6 +238,10 @@ L'interface est disponible en français et en anglais.
   affiche son emplacement, et un chemin copié est dans le presse-papiers.
 - Les sauvegardes de la base et les journaux binaires antérieurs à la mise à
   jour 2.0 contiennent encore les chemins en clair.
+- **Changement de clé GLPI** (`glpi:security:change_key`) : le plugin doit
+  être **actif et mis à jour en 2.0** avant. GLPI ne rechiffre que les champs
+  des plugins actifs ; sinon, les chemins et la configuration restent
+  chiffrés avec l'ancienne clé et deviennent illisibles.
 
 ## Déploiement sur les postes (GPO)
 

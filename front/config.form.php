@@ -33,31 +33,22 @@ $errors   = [];
 // envoyées au navigateur ; les entrées existantes sont affichées masquées
 // (ConfigMask), supprimées par case à cocher, et de nouvelles lignes
 // s'ajoutent dans des champs vides.
-$current = PluginConfig::load();
-$entries = $current->entries();
-$fields  = [Settings::FIELD_ALLOWED_ROOTS, Settings::FIELD_DRIVE_MAPPINGS, Settings::FIELD_HOST_ALIASES];
-$remove  = array_fill_keys($fields, []);
-$add     = array_fill_keys($fields, '');
+$current  = PluginConfig::load();
+$entries  = $current->entries();
+$versions = PluginConfig::listVersions();
+$fields   = [Settings::FIELD_ALLOWED_ROOTS, Settings::FIELD_DRIVE_MAPPINGS, Settings::FIELD_HOST_ALIASES];
+$remove   = array_fill_keys($fields, []);
+$add      = array_fill_keys($fields, '');
 
 if (isset($_POST['update'])) {
-    $stale = false;
-    foreach ($fields as $field) {
-        $raw_remove = $_POST['remove_' . $field] ?? [];
-        foreach (is_array($raw_remove) ? $raw_remove : [] as $index) {
-            if (is_string($index) && ctype_digit($index) && (int) $index < count($entries[$field])) {
-                $remove[$field][] = (int) $index;
-            }
-        }
-        $add[$field] = is_string($_POST['add_' . $field] ?? null) ? $_POST['add_' . $field] : '';
+    // Les index désignent la liste affichée, identifiée par l'empreinte de sa
+    // version : si elle a changé entre-temps (autre administrateur, formulaire
+    // renvoyé), on n'applique rien et on ne recoche rien.
+    $form   = Settings::readForm($entries, $versions, $_POST);
+    $remove = $form['remove'];
+    $add    = $form['add'];
 
-        // Les index désignent la liste affichée : si elle a changé entre-temps
-        // (autre administrateur), on n'applique rien.
-        if ((string) count($entries[$field]) !== (string) ($_POST['count_' . $field] ?? '')) {
-            $stale = true;
-        }
-    }
-
-    if ($stale) {
+    if ($form['stale']) {
         $errors[] = __('The configuration was changed in the meantime. Reload the page and try again.', 'officelinks');
     } else {
         $result = $current->applyChanges($remove, $add);
@@ -100,6 +91,7 @@ Html::header(__('OfficeLinks', 'officelinks'), '', 'config', 'plugin');
 echo '<form method="post" action="' . htmlescape($form_url) . '">';
 TemplateRenderer::getInstance()->display('@officelinks/config.html.twig', [
     'masked'     => $masked,
+    'versions'   => $versions,
     'remove'     => $remove,
     'add'        => $add,
     'errors'     => $errors,
