@@ -32,7 +32,9 @@ if (isset($_POST['update'])) {
     $roots_text   = is_string($_POST['allowed_roots'] ?? null) ? $_POST['allowed_roots'] : '';
     $drives_text  = is_string($_POST['drive_mappings'] ?? null) ? $_POST['drive_mappings'] : '';
     $aliases_text = is_string($_POST['host_aliases'] ?? null) ? $_POST['host_aliases'] : '';
-    $file_links   = ($_POST['enable_file_links'] ?? '0') === '1';
+    // 2.0 : bouton « Afficher dans l'Explorateur » retiré (le lien file://
+    // exposerait le chemin dans la page) ; réglage conservé à false.
+    $file_links   = false;
 
     $result = Settings::fromForm($roots_text, $drives_text, $aliases_text, $file_links);
 
@@ -59,7 +61,6 @@ if (isset($_POST['update'])) {
 } else {
     $settings   = PluginConfig::load();
     $form       = $settings->toFormText();
-    $file_links = $settings->enableFileLinks;
 }
 
 // Entrées stockées invalides (écrites hors de cette page) : ignorées par le
@@ -79,7 +80,6 @@ Html::header(__('OfficeLinks', 'officelinks'), '', 'config', 'plugin');
 echo '<form method="post" action="' . htmlescape($form_url) . '">';
 TemplateRenderer::getInstance()->display('@officelinks/config.html.twig', [
     'form'       => $form,
-    'file_links' => $file_links,
     'errors'     => $errors,
     'ignored'    => $ignored,
     // Vérification d'une nouvelle version, faite par le navigateur de

@@ -25,6 +25,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - **Aperçu sans configuration** : les racines, lettres de lecteur et alias ne
   sont plus envoyés au navigateur. L'aperçu vérifie la forme du chemin ; les
   racines sont vérifiées à l'enregistrement.
+- **Chemin masqué dans l'interface et le code source** : la fiche n'affiche
+  que le nom du fichier. « Ouvrir dans … » passe par `front/open.php`
+  (contrôle du droit de lecture, revalidation, redirection vers l'URI
+  Office) ; « Copier le chemin » le demande à `front/path.php` au clic.
+  Requêtes venant d'un autre site refusées (`Sec-Fetch-Site`).
+- **Champ en écriture seule** : vide à l'affichage ; saisir un chemin le
+  remplace, un champ vide le **conserve**, la case « Supprimer le chemin
+  réseau » l'efface. Via l'API : `_officelinks_remove=1` pour supprimer.
+- Message de refus sans le chemin saisi.
+
+### Supprimé
+
+- Bouton « Afficher dans l'Explorateur » et son option : le lien `file://`
+  exposait le chemin dans la page (et une redirection serveur vers `file://`
+  est bloquée par les navigateurs).
 
 ### Modifié
 

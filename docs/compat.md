@@ -298,3 +298,16 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | `Log::history()` : valeur JSON tableau/objet remplacée par `''` | `src/Log.php:248-271` | idem | D'où des nouvelles valeurs vides dans les lignes de configuration 1.x. Pas de comparaison ancienne/nouvelle : `******** → ********` est bien écrit. |
 | `Plugin::load($plugin_key, $withhook = false)` : autoloader puis `plugin_init_*` | `src/Plugin.php` (`registerPluginAutoloader` puis `$init_function()`) | idem | `Plugin::install()` appelle `load(..., true)` : le hook `secured_configs` est actif pendant `plugin_officelinks_install()`. |
 | Opérateur `LIKE` dans les critères | `src/DBmysqlIterator.php:91` | `:88` | = ; sélection des lignes d'historique de configuration 1.x (`LegacyHistory`). |
+
+## Masquage du chemin (2.0, étape 4)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Pare-feu des scripts de plugin (`Firewall::FALLBACK_STRATEGY_FOR_LEGACY_SCRIPTS = STRATEGY_AUTHENTICATED`) | `src/Glpi/Http/Firewall.php:91` | `:91` | = ; `front/open.php` et `front/path.php` exigent une session. |
+| `Html::redirect($dest, $http_response_code = 302): never` → `RedirectException` → `RedirectResponse` | `src/Html.php:457`, `src/Glpi/Exception/RedirectException.php:48`, `RedirectExceptionListener.php:56` | `:378`, idem | = ; aucune validation de l'URL : redirection vers `ms-word:ofe|u|file://…` possible. **Comportement des navigateurs à vérifier** (Edge/Chrome, `AutoLaunchProtocolsFromOrigins`). |
+| `Html::header_nocache()` | `src/Html.php:2090` | `:1662` | = ; `Cache-Control: no-store` sur les deux pages. |
+| `CommonDBTM::can($ID, int $right, ?array &$input = null): bool` | `src/CommonDBTM.php:2954` | `:3013` (+ `null &$reauth_needed = null`) | Appel à deux arguments compatible ; droit de lecture du Document. |
+| `Glpi\Exception\Http\AccessDeniedHttpException`, `NotFoundHttpException` | `src/Glpi/Exception/Http/` | idem | = |
+| Réponse JSON d'un script : `header('Content-Type: application/json…')` + `echo` | ex. `ajax/getDropdownValue.php:40-41` | idem | = ; modèle suivi par `front/path.php`. |
+| Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; affichage en lecture seule (valeur = capture `{% set %}` échappée). |
+| En-tête `Sec-Fetch-Site` | — | — | Navigateur : `same-origin` (clic ou `fetch` depuis GLPI), `none` (adresse saisie), `cross-site`/`same-site` refusés. Absent (client non navigateur) : accepté, la session reste exigée. |

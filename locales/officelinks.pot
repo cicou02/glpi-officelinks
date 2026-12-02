@@ -6,11 +6,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/DocumentHooks.php:394
+#: src/DocumentHooks.php:411
 msgid "\"..\" is not allowed in the path"
 msgstr ""
 
-#: front/config.form.php:74
+#: front/config.form.php:75
 msgid "%1$s (ignored entries: %2$d)"
 msgstr ""
 
@@ -18,27 +18,27 @@ msgstr ""
 msgid "%1$s, line %2$d: %3$s (%4$s)"
 msgstr ""
 
-#: front/config.form.php:68 src/PluginConfig.php:124 templates/config.html.twig:66
+#: templates/document_field.html.twig:62
+msgid "A network path is saved (hidden). Enter a new path to replace it; leave the field empty to keep it."
+msgstr ""
+
+#: front/config.form.php:69 src/PluginConfig.php:124 templates/config.html.twig:66
 msgid "Allowed roots"
 msgstr ""
 
-#: front/config.form.php:45
+#: front/config.form.php:47
 msgid "Configuration saved."
 msgstr ""
 
-#: templates/document_field.html.twig:44
+#: templates/document_field.html.twig:46
 msgid "Copy path"
 msgstr ""
 
-#: templates/config.html.twig:98
-msgid "Displays a \"Show in File Explorer\" button on documents, which opens the folder containing the file with the file selected (file:// link). Disabled by default: it requires the Microsoft Edge policy IntranetFileLinksEnabled on workstations, GLPI served over HTTPS, and GLPI and the file share in the Local intranet zone."
-msgstr ""
-
-#: front/config.form.php:69 src/PluginConfig.php:125 templates/config.html.twig:78
+#: front/config.form.php:70 src/PluginConfig.php:125 templates/config.html.twig:78
 msgid "Drive letter mappings"
 msgstr ""
 
-#: front/config.form.php:70 src/PluginConfig.php:126 templates/config.html.twig:90
+#: front/config.form.php:71 src/PluginConfig.php:126 templates/config.html.twig:90
 msgid "Host aliases"
 msgstr ""
 
@@ -46,27 +46,31 @@ msgstr ""
 msgid "Installed version: %s"
 msgstr ""
 
-#: hook.php:152 templates/document_field.html.twig:71
+#: hook.php:152 templates/document_field.html.twig:92 templates/document_field.html.twig:99
 msgid "Network path"
 msgstr ""
 
-#: templates/document_field.html.twig:30
+#: templates/document_field.html.twig:33
 msgid "Network path actions"
 msgstr ""
 
-#: src/DocumentHooks.php:375
+#: src/DocumentHooks.php:392
 msgid "Network path not saved: the GLPI encryption key is unavailable. Contact your administrator."
 msgstr ""
 
-#: src/DocumentHooks.php:362
-msgid "Network path rejected: %1$s (%2$s)"
+#: src/DocumentHooks.php:380
+msgid "Network path rejected: %s"
+msgstr ""
+
+#: templates/document_field.html.twig:84
+msgid "Network path saved (hidden)"
 msgstr ""
 
 #: templates/config.html.twig:55
 msgid "No allowed root is configured: network paths cannot be saved on documents."
 msgstr ""
 
-#: front/config.form.php:77
+#: front/config.form.php:78
 msgid "OfficeLinks"
 msgstr ""
 
@@ -94,35 +98,31 @@ msgstr ""
 msgid "One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path."
 msgstr ""
 
-#: templates/document_field.html.twig:35
+#: templates/document_field.html.twig:37
 msgid "Open in %s"
 msgstr ""
 
-#: src/DocumentHooks.php:160
+#: src/DocumentHooks.php:167
 msgid "Opens with %s."
 msgstr ""
 
-#: templates/document_field.html.twig:41
+#: templates/document_field.html.twig:43
 msgid "Path copied to the clipboard."
+msgstr ""
+
+#: templates/document_field.html.twig:74
+msgid "Remove the network path"
 msgstr ""
 
 #: templates/config.html.twig:24
 msgid "See the release"
 msgstr ""
 
-#: templates/document_field.html.twig:50
-msgid "Show in File Explorer"
-msgstr ""
-
-#: templates/config.html.twig:101
-msgid "Show the \"Show in File Explorer\" button"
-msgstr ""
-
 #: templates/config.html.twig:44
 msgid "Some stored entries are invalid and are ignored. They will be removed the next time this configuration is saved."
 msgstr ""
 
-#: front/config.form.php:49
+#: front/config.form.php:51
 msgid "The GLPI encryption key is unavailable: the configuration cannot be saved encrypted."
 msgstr ""
 
@@ -130,35 +130,35 @@ msgstr ""
 msgid "The configuration was not saved. Please fix the following lines:"
 msgstr ""
 
-#: src/DocumentHooks.php:159
+#: src/DocumentHooks.php:166
 msgid "The network path will be removed when the document is saved."
 msgstr ""
 
-#: templates/document_field.html.twig:26
+#: templates/document_field.html.twig:29
 msgid "The saved path is no longer allowed (%s): opening links are disabled."
 msgstr ""
 
-#: src/DocumentHooks.php:158
+#: src/DocumentHooks.php:165
 msgid "This path will be rejected:"
 msgstr ""
 
-#: templates/document_field.html.twig:19
-msgid "UNC path of the file on the network share. Paste it from File Explorer (Ctrl+Shift+C). Leave empty to remove the link."
+#: templates/document_field.html.twig:64
+msgid "UNC path of the file on the network share. Paste it from File Explorer (Ctrl+Shift+C)."
 msgstr ""
 
-#: templates/document_field.html.twig:42
-msgid "Unable to copy the path. Select it and press Ctrl+C."
+#: templates/document_field.html.twig:44
+msgid "Unable to copy the path."
 msgstr ""
 
-#: src/DocumentHooks.php:157
+#: src/DocumentHooks.php:164
 msgid "Valid format (the allowed roots are checked when saving):"
 msgstr ""
 
-#: src/DocumentHooks.php:392
+#: src/DocumentHooks.php:409
 msgid "\\\\?\\ and \\\\.\\ paths are not allowed"
 msgstr ""
 
-#: src/DocumentHooks.php:391
+#: src/DocumentHooks.php:408
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr ""
 
@@ -178,7 +178,11 @@ msgstr ""
 msgid "invalid drive letter (A: to Z: expected)"
 msgstr ""
 
-#: src/DocumentHooks.php:397
+#: templates/document_field.html.twig:24
+msgid "network path hidden"
+msgstr ""
+
+#: src/DocumentHooks.php:414
 msgid "no allowed root is configured, contact your administrator"
 msgstr ""
 
@@ -190,34 +194,34 @@ msgstr ""
 msgid "target is not under an allowed root"
 msgstr ""
 
-#: src/DocumentHooks.php:395
+#: src/DocumentHooks.php:412
 msgid "the path contains a character forbidden by Windows"
 msgstr ""
 
-#: src/DocumentHooks.php:390
+#: src/DocumentHooks.php:407
 msgid "the path contains control characters"
 msgstr ""
 
-#: src/DocumentHooks.php:389
+#: src/DocumentHooks.php:406
 msgid "the path contains invalid characters"
 msgstr ""
 
-#: src/DocumentHooks.php:387
+#: src/DocumentHooks.php:404
 msgid "the path is empty"
 msgstr ""
 
-#: src/DocumentHooks.php:398
+#: src/DocumentHooks.php:415
 msgid "the path is outside the allowed roots"
 msgstr ""
 
-#: src/DocumentHooks.php:388
+#: src/DocumentHooks.php:405
 msgid "the path is too long"
 msgstr ""
 
-#: src/DocumentHooks.php:396
+#: src/DocumentHooks.php:413
 msgid "the path must designate a file, not a folder"
 msgstr ""
 
-#: src/DocumentHooks.php:393
+#: src/DocumentHooks.php:410
 msgid "this drive letter is not configured"
 msgstr ""

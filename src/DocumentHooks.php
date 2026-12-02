@@ -31,6 +31,13 @@ final class DocumentHooks
     public const FIELD = '_officelinks_path';
 
     /**
+     * Case « Supprimer le chemin réseau » : le champ étant en écriture seule
+     * (vide à l'affichage), un champ vide CONSERVE le chemin enregistré ;
+     * seule cette case (valeur non vide) le supprime.
+     */
+    public const REMOVE_FIELD = '_officelinks_remove';
+
+    /**
      * post_item_form : affiche le champ sur la fiche Document uniquement.
      *
      * Appel standard (non indexé par type) : reçoit
@@ -59,46 +66,50 @@ final class DocumentHooks
             return;
         }
 
-        $settings = PluginConfig::load();
-
+        // Le chemin lui-même n'est jamais transmis au template (masquage).
         TemplateRenderer::getInstance()->display('@officelinks/document_field.html.twig', [
-            'field'      => self::FIELD,
-            'path'       => $path ?? '',
-            'canedit'    => $canedit,
-            'max_length' => PathNormalizer::MAX_LENGTH,
-            'links'      => $path === null ? null : self::buildLinks($path, $settings),
-            'js_config'  => $canedit ? self::jsConfig() : null,
+            'field'        => self::FIELD,
+            'remove_field' => self::REMOVE_FIELD,
+            'rand'         => mt_rand(),
+            'canedit'      => $canedit,
+            'max_length'   => PathNormalizer::MAX_LENGTH,
+            'links'        => $path === null ? null : self::buildLinks($id, $path, PluginConfig::load()),
+            'js_config'    => $canedit ? self::jsConfig() : null,
         ]);
     }
 
     /**
-     * Liens et boutons pour un chemin enregistré.
+     * Données d'affichage d'un chemin enregistré, sans le chemin : nom du
+     * fichier, application Office, adresses des pages d'ouverture et de
+     * copie (front/open.php, front/path.php).
      *
      * Le chemin est revalidé avec la configuration courante : si sa racine a
-     * été retirée, aucun lien d'ouverture n'est généré (un chemin UNC hors
-     * racine dans un lien ms-word: peut faire fuiter le hash NetNTLM).
-     * La copie du chemin reste possible.
+     * été retirée, aucun bouton d'ouverture n'est proposé (un chemin UNC hors
+     * racine dans un lien ms-word: peut faire fuiter le hash NetNTLM) ;
+     * front/open.php refait ce contrôle. La copie reste possible.
      *
      * @return array{
-     *     path: string,
      *     file_name: string,
      *     error: ?string,
      *     application: ?string,
      *     icon: string,
-     *     edit_uri: ?string,
-     *     explorer_uri: ?string
+     *     open_url: ?string,
+     *     copy_url: string
      * }
      */
-    private static function buildLinks(string $path, Settings $settings): array
+    private static function buildLinks(int $id, string $path, Settings $settings): array
     {
+        /** @var array<string, mixed> $CFG_GLPI */
+        global $CFG_GLPI;
+        $front = $CFG_GLPI['root_doc'] . '/plugins/officelinks/front/';
+
         $links = [
-            'path'        => $path,
             'file_name'   => LinkBuilder::fileName($path),
             'error'       => null,
             'application' => null,
             'icon'        => 'ti-file',
-            'edit_uri'    => null,
-            'explorer_uri' => null,
+            'open_url'    => null,
+            'copy_url'    => $front . 'path.php?id=' . $id,
         ];
 
         try {
@@ -108,15 +119,11 @@ final class DocumentHooks
             return $links;
         }
 
-        $links['path'] = $canonical;
         $type = LinkBuilder::officeType($canonical);
         if ($type !== null) {
             $links['application'] = $type['application'];
             $links['icon']        = $type['icon'];
-            $links['edit_uri']    = LinkBuilder::officeUri($canonical);
-        }
-        if ($settings->enableFileLinks) {
-            $links['explorer_uri'] = LinkBuilder::explorerUri($canonical);
+            $links['open_url']    = $front . 'open.php?id=' . $id;
         }
         return $links;
     }
@@ -185,16 +192,26 @@ final class DocumentHooks
      */
     public static function preItemUpdate(Document $item): void
     {
-        if (!is_array($item->input) || !array_key_exists(self::FIELD, $item->input)) {
+        if (!is_array($item->input)) {
             return;
         }
 
-        // Valeur renvoyée telle quelle par le formulaire : rien à faire. On ne
-        // la revalide pas, pour qu'un changement de configuration (racine
-        // retirée) n'empêche pas de modifier le reste du document.
+        // Champ en écriture seule : la case « Supprimer » vide le chemin ; un
+        // champ vide (ou absent) conserve le chemin enregistré.
+        if (!empty($item->input[self::REMOVE_FIELD])) {
+            $item->input[self::FIELD] = '';
+        } elseif (!array_key_exists(self::FIELD, $item->input)) {
+            return;
+        } elseif (is_string($item->input[self::FIELD]) && PathNormalizer::isBlank($item->input[self::FIELD])) {
+            unset($item->input[self::FIELD]);
+            return;
+        }
+
         $id  = (int) $item->getID();
         $old = DocumentPath::get($id) ?? '';
-        if ($item->input[self::FIELD] === $old) {
+        // Suppression demandée sans chemin enregistré (ni même de ligne
+        // indéchiffrable) : rien à faire.
+        if ($item->input[self::FIELD] === '' && $old === '' && !DocumentPath::exists($id)) {
             unset($item->input[self::FIELD]);
             return;
         }
@@ -204,7 +221,7 @@ final class DocumentHooks
         }
 
         $new = $item->input[self::FIELD];
-        if ($new === $old) {
+        if ($new !== '' && $new === $old) {
             unset($item->input[self::FIELD]);
             return;
         }
@@ -286,7 +303,7 @@ final class DocumentHooks
 
         $raw = $item->input[self::FIELD];
         if (!is_string($raw)) {
-            self::reject(new InvalidPathException(InvalidPathException::NOT_UNC), '');
+            self::reject(new InvalidPathException(InvalidPathException::NOT_UNC));
             $item->input = false;
             return false;
         }
@@ -299,7 +316,7 @@ final class DocumentHooks
         try {
             $canonical = PluginConfig::load()->createNormalizer()->normalize($raw);
         } catch (InvalidPathException $e) {
-            self::reject($e, $raw);
+            self::reject($e);
             $item->input = false;
             return false;
         }
@@ -324,7 +341,7 @@ final class DocumentHooks
     {
         $id  = (int) $item->getID();
         $old = DocumentPath::get($id) ?? '';
-        if ($path === $old) {
+        if ($path === $old && ($path !== '' || !DocumentPath::exists($id))) {
             return;
         }
 
@@ -356,12 +373,12 @@ final class DocumentHooks
      * Message d'erreur (échappé : les messages après redirection sont
      * affichés sans échappement).
      */
-    private static function reject(InvalidPathException $e, string $raw): void
+    private static function reject(InvalidPathException $e): void
     {
+        // Le chemin saisi n'est pas repris dans le message (masquage).
         $message = sprintf(
-            __('Network path rejected: %1$s (%2$s)', 'officelinks'),
-            self::reasonMessage($e->getReason()),
-            mb_strimwidth(trim($raw), 0, 200, '…', 'UTF-8')
+            __('Network path rejected: %s', 'officelinks'),
+            self::reasonMessage($e->getReason())
         );
         Session::addMessageAfterRedirect(htmlescape($message), false, ERROR);
     }

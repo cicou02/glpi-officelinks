@@ -408,12 +408,15 @@
         var messages = config.messages || {};
         var value = input.value;
 
-        if (value === input.defaultValue) {
-            setPreview(preview, null, []);
+        // Champ en écriture seule : vide = chemin conservé ; seule la case
+        // « Supprimer » efface le chemin enregistré (et l'emporte sur la saisie).
+        var remove = container.querySelector('[data-officelinks-remove]');
+        if (remove !== null && remove.checked) {
+            setPreview(preview, 'text-warning', [{text: messages.removal || ''}]);
             return;
         }
         if (isBlank(value)) {
-            setPreview(preview, input.defaultValue !== '' ? 'text-warning' : null, [{text: messages.removal || ''}]);
+            setPreview(preview, null, []);
             return;
         }
 
@@ -489,10 +492,61 @@
         return ok;
     }
 
+    /**
+     * Demande le chemin au serveur (front/path.php) : il n'est jamais écrit
+     * dans la page. En-tête propre au plugin exigé par le serveur.
+     */
+    function fetchPath(url) {
+        return fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {'X-OfficeLinks-Request': 'copy', 'Accept': 'application/json'},
+        }).then(function (response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        }).then(function (data) {
+            if (!data || typeof data.path !== 'string' || data.path === '') {
+                throw new Error('Invalid response');
+            }
+            return data.path;
+        });
+    }
+
+    /**
+     * Copie le chemin obtenu du serveur. ClipboardItem avec une promesse
+     * conserve l'activation utilisateur pendant la requête (Chromium,
+     * Safari) ; à défaut, copie classique une fois la réponse reçue.
+     */
+    function copyFromServer(url) {
+        var pathPromise = fetchPath(url);
+        var fallback = function () {
+            return pathPromise.then(copyText, function () {
+                return false;
+            });
+        };
+        if (navigator.clipboard && navigator.clipboard.write && window.isSecureContext && typeof ClipboardItem === 'function') {
+            try {
+                var item = new ClipboardItem({
+                    'text/plain': pathPromise.then(function (path) {
+                        return new Blob([path], {type: 'text/plain'});
+                    }),
+                });
+                return navigator.clipboard.write([item]).then(function () {
+                    return true;
+                }, fallback);
+            } catch (e) {
+                return fallback();
+            }
+        }
+        return fallback();
+    }
+
     function onCopy(button) {
         var container = button.closest('.officelinks-actions');
         var feedback = container ? container.querySelector('[data-officelinks-feedback]') : null;
-        copyText(button.getAttribute('data-officelinks-copy') || '').then(function (ok) {
+        copyFromServer(button.getAttribute('data-officelinks-copy-url') || '').then(function (ok) {
             if (feedback === null) {
                 return;
             }
@@ -636,8 +690,19 @@
             }
         });
 
+        document.addEventListener('change', function (event) {
+            var checkbox = event.target;
+            if (checkbox instanceof HTMLInputElement && checkbox.hasAttribute('data-officelinks-remove')) {
+                var container = checkbox.closest('.officelinks-document');
+                var input = container ? container.querySelector('[data-officelinks-input]') : null;
+                if (input !== null) {
+                    updatePreview(input);
+                }
+            }
+        });
+
         document.addEventListener('click', function (event) {
-            var button = event.target instanceof Element ? event.target.closest('.officelinks-document [data-officelinks-copy]') : null;
+            var button = event.target instanceof Element ? event.target.closest('.officelinks-document [data-officelinks-copy-url]') : null;
             if (button !== null) {
                 event.preventDefault();
                 onCopy(button);

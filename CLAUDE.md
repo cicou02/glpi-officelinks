@@ -29,7 +29,7 @@ Aucun binaire n'est stocké dans GLPI. Le but est d'indexer les documents, d'acc
 Règles de compatibilité déjà identifiées :
 
 - **CSRF** : ne jamais écrire `_glpi_csrf_token`, `csrf_token()`, `fields.csrfField()` ni d'en-tête `X-Glpi-Csrf-Token` (dépréciés en 12, la protection y passe par les en-têtes `Sec-Fetch-Site`/`Origin`). Un formulaire propre au plugin se ferme avec `Html::closeForm()`, qui ajoute le jeton en 11 et ne l'ajoute plus en 12. Le champ sur la fiche Document est envoyé par le formulaire natif : rien à faire.
-- **Pas d'endpoint AJAX en v1** : toute la logique côté client est en JavaScript statique.
+- **Pages serveur (2.0)** : uniquement `front/open.php` (redirection vers l'URI Office) et `front/path.php` (chemin pour la copie), **en lecture seule**, avec droit de lecture sur le Document (`can($id, READ)`), revalidation du chemin et refus des requêtes d'un autre site (`Sec-Fetch-Site`). Pas d'autre endpoint.
 - **Éviter de sous-classer `CommonDBTM` / `CommonGLPI`** (typage des paramètres renforcé en 12). Si c'est indispensable (par exemple pour la jointure de recherche), ne surcharger aucune méthode dont la signature diffère entre 11 et 12.
 - **Base de données** : `$DB->request()`, `insert()`, `updateOrInsert()`, `delete()` avec des tableaux de critères. SQL brut uniquement pour `CREATE`/`DROP TABLE` à l'installation et la désinstallation.
 - **Ressources web** : elles vivent dans `public/` et sont appelées sans `/public` dans l'URL (`/plugins/officelinks/js/...`). Les scripts PHP de page vont dans `front/`.
@@ -69,7 +69,8 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 ## Comportement sur la fiche Document
 
 - `post_item_form` : n'agit que si l'objet est une instance de `Document`. Affiche le champ texte `_officelinks_path` (le préfixe `_` garantit que la valeur n'est jamais écrite dans `glpi_documents`), un aperçu et les boutons. Réutiliser les macros de `components/form/fields_macros.html.twig`.
-- `pre_item_add` / `pre_item_update` (Document) : normaliser puis valider. En cas de chemin invalide, `$item->input = false` et message via `Session::addMessageAfterRedirect()`. Une valeur vide supprime le lien.
+- **Masquage (2.0)** : le chemin enregistré n'est **jamais** écrit dans la page (ni valeur du champ, ni `href`, ni attribut) ; seuls le nom du fichier et l'icône sont affichés. Champ en écriture seule : vide = chemin conservé, case `_officelinks_remove` = suppression. Messages de refus sans le chemin.
+- `pre_item_add` / `pre_item_update` (Document) : normaliser puis valider. En cas de chemin invalide, `$item->input = false` et message via `Session::addMessageAfterRedirect()`. Une valeur vide conserve le lien ; `_officelinks_remove` le supprime.
 - `item_add` / `item_update` : upsert. `item_purge` : suppression.
 - Historique : valeurs neutres uniquement (`HistoryValues`, `********`), jamais de chemin ni de racine en clair dans `glpi_logs`.
 - Droits : la saisie suit le droit de modification du Document ; la page de configuration exige le droit `config` en mise à jour.
@@ -108,8 +109,9 @@ ms-word:ofe|u|file://internal.example.com/DFS/Informatique/Info/Docs/Linux/Insta
 
 - Boutons :
   - « Ouvrir dans <Application> » (`ofe`) pour les types Office. **Pas de bouton « Lecture seule » (`ofv`)** : la spécification *Office URI Schemes* ne prévoit `ofv` que pour des URI http(s) ; avec `file://`, Office l'ignore et ouvre en édition (constaté sur le parc, décision du 2026-11-20) ;
-  - « Copier le chemin » (`navigator.clipboard`, chemin UNC brut) pour tous les types ;
-  - si `enable_file_links` est activé : « Afficher dans l'Explorateur » (lien `file://` **vers le fichier** : avec la stratégie Edge `IntranetFileLinksEnabled`, l'Explorateur s'ouvre sur son dossier, fichier sélectionné ; GLPI doit être en HTTPS et en zone Intranet local).
+  - « Ouvrir dans <Application> » pointe vers `front/open.php?id=N`, qui redirige vers l'URI Office (jamais d'URI dans la page) ;
+  - « Copier le chemin » (`navigator.clipboard`, chemin UNC brut obtenu de `front/path.php` au clic) pour tous les types ;
+  - **plus de bouton « Afficher dans l'Explorateur »** depuis 2.0 (le lien `file://` exposait le chemin) ; `enable_file_links` est conservé en base mais ignoré.
 - Échappement Twig par défaut. Jamais de filtre `|raw` sur une valeur issue de la saisie.
 
 ## Sécurité — non négociable
