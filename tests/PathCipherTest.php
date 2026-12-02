@@ -133,4 +133,31 @@ final class PathCipherTest extends TestCase
         $this->assertTrue(PathCipher::isPlaintext(self::PATH));
         $this->assertSame(self::PATH, self::cipher()->decrypt(self::PATH));
     }
+
+    public function testConfigValueRoundTrip(): void
+    {
+        $key    = new FakeGlpiKey(str_repeat('k', SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES));
+        $json   = '["\\\\internal.example.com\\DFS\\RH"]';
+        $stored = $key->encrypt($json);
+
+        $this->assertFalse(PathCipher::isPlainConfigValue($stored));
+        $this->assertSame($json, self::cipher()->decryptConfigValue($stored));
+    }
+
+    public function testConfigValueLegacyAndEmpty(): void
+    {
+        $this->assertSame('[]', self::cipher()->decryptConfigValue('[]'));
+        $this->assertSame('{"I:":"x"}', self::cipher()->decryptConfigValue('{"I:":"x"}'));
+        $this->assertSame('', self::cipher()->decryptConfigValue(''));
+        $this->assertSame('', self::cipher()->decryptConfigValue(null));
+    }
+
+    public function testUndecryptableConfigValueFailsClosed(): void
+    {
+        $stored = (new FakeGlpiKey(str_repeat('k', SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES)))->encrypt('["\\\\h\\s"]');
+
+        // Autre clé, ou clé absente : aucune racine (tout chemin refusé).
+        $this->assertSame('', self::cipher(str_repeat('x', SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES))->decryptConfigValue($stored));
+        $this->assertSame('', (new PathCipher(new FakeGlpiKey(null)))->decryptConfigValue($stored));
+    }
 }

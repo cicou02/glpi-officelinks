@@ -36,15 +36,21 @@ if (isset($_POST['update'])) {
 
     $result = Settings::fromForm($roots_text, $drives_text, $aliases_text, $file_links);
 
-    if ($result['errors'] === []) {
-        PluginConfig::save($result['settings']);
-        // Les messages après redirection sont affichés sans échappement.
-        Session::addMessageAfterRedirect(__s('Configuration saved.', 'officelinks'), false, INFO);
-        Html::redirect($form_url);
+    $errors = array_map([PluginConfig::class, 'formErrorMessage'], $result['errors']);
+
+    if ($errors === []) {
+        try {
+            PluginConfig::save($result['settings']);
+            // Les messages après redirection sont affichés sans échappement.
+            Session::addMessageAfterRedirect(__s('Configuration saved.', 'officelinks'), false, INFO);
+            Html::redirect($form_url);
+        } catch (RuntimeException) {
+            // Clé de chiffrement indisponible : rien n'est enregistré.
+            $errors[] = __('The GLPI encryption key is unavailable: the configuration cannot be saved encrypted.', 'officelinks');
+        }
     }
 
     // Rien n'est enregistré : on réaffiche la saisie avec les erreurs.
-    $errors = array_map([PluginConfig::class, 'formErrorMessage'], $result['errors']);
     $form   = [
         Settings::FIELD_ALLOWED_ROOTS  => $roots_text,
         Settings::FIELD_DRIVE_MAPPINGS => $drives_text,

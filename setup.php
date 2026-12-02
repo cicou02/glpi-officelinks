@@ -16,7 +16,7 @@ use GlpiPlugin\Officelinks\DocumentHooks;
 // Version du plugin. À augmenter à chaque publication : GLPI propose alors
 // le bouton « Mettre à jour », et le numéro invalide le cache navigateur du
 // JavaScript et du CSS. Le tag de release (vX.Y.Z) doit lui correspondre.
-define('PLUGIN_OFFICELINKS_VERSION', '2.0.0-dev.1');
+define('PLUGIN_OFFICELINKS_VERSION', '2.0.0-dev.2');
 
 // Dépôt GitHub (page d'accueil, vérification des nouvelles versions).
 define('PLUGIN_OFFICELINKS_REPOSITORY', 'cicou02/glpi-officelinks');
@@ -65,6 +65,11 @@ function plugin_init_officelinks(): void
     // Littéral identique à DocumentPath::SECURED_FIELD (pas de chargement de
     // classe dans plugin_init).
     $PLUGIN_HOOKS[Hooks::SECURED_FIELDS]['officelinks'] = ['glpi_plugin_officelinks_documents.unc_path'];
+
+    // Racines, lecteurs et alias chiffrés dans glpi_configs (« ******** »
+    // dans l'historique de la configuration). Littéraux identiques à
+    // PluginConfig::SECURED_KEYS.
+    $PLUGIN_HOOKS[Hooks::SECURED_CONFIGS]['officelinks'] = ['allowed_roots', 'drive_mappings', 'host_aliases'];
 }
 
 /**

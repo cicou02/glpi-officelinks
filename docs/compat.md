@@ -209,7 +209,7 @@ Source : <https://learn.microsoft.com/en-us/office/client-developer/office-uri-s
 |---|---|---|---|
 | Jointure `child` (`joinparams.jointype`) | `src/Glpi/Search/Provider/SQLProvider.php:3020-3036` | `…/SQLProvider.php:3122-3160` | `LEFT JOIN … ON glpi_documents.id = <table>.documents_id` (`getForeignKeyFieldForTable()`). La variante en sous-requête `COUNT(*)` de 12 n'est utilisée que si l'option déclare `use_join_subquery` (non utilisé). |
 | Identifiants d'options du cœur | littéraux ≤ 4000 ; `State` : 4000 + n (`src/State.php:899`) ; champs personnalisés : 45000 + n (`src/Glpi/Asset/CustomFieldDefinition.php:339`) | idem (`:898`, `:341`) | Aucun registre officiel pour les plugins (documentation développeur : « we must avoid conflict »). Plugin : **21500**, constante `DocumentPath::SEARCH_OPTION_ID`, à ne jamais changer. |
-| `Log::history($items_id, $itemtype, $changes, $itemtype_link = '', $linked_action = 0)` | `src/Log.php:231` | `src/Log.php:232` | = (hormis `affectedRows()` → `getAffectedRows()`) ; `$changes = [id_search_option, ancien, nouveau]` ; valeurs tronquées aux 255 **premiers** caractères (`mb_substr($v, 0, 255)`). Le plugin envoie déjà « … » + les 254 derniers (`DocumentPath::forHistory()`), pour garder dossier et nom du fichier. |
+| `Log::history($items_id, $itemtype, $changes, $itemtype_link = '', $linked_action = 0)` | `src/Log.php:231` | `src/Log.php:232` | = (hormis `affectedRows()` → `getAffectedRows()`) ; `$changes = [id_search_option, ancien, nouveau]` ; valeurs tronquées aux 255 **premiers** caractères (`mb_substr($v, 0, 255)`). Depuis 2.0, le plugin n'y écrit plus de chemin : valeurs neutres `HistoryValues` (`''` / `********`). |
 | Affichage de l'historique (`Log::getHistoryData()`, `linked_action = 0`) | `src/Log.php:400` | `src/Log.php:401` | = : libellé = `name` de l'option de recherche, texte « Changer <ancien> en <nouveau> » échappé. |
 | `CommonDBTM::$dohistory` | `public $dohistory` (`:104`), `true` pour Document (`src/Document.php:73`) | `public bool $dohistory` (`:108`), `true` (`src/Document.php:88`) | Historisation seulement si `dohistory` et sans `_no_history`, comme `CommonDBTM::update()`. |
 
@@ -286,3 +286,15 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | `DBmysql::listFields($table, $usecache = true)` | `src/DBmysql.php:935` | `:884` | = ; type de la colonne avant migration (`$usecache = false`). |
 | `DBmysql::update($table, $params, $where, array $joins = [])` | `:1493` | `:1480` | = ; chiffrement des lignes 1.x (`DocumentPath::encryptLegacyRows()`). |
 | `DBmysqlIterator` implémente `Countable` | `src/DBmysqlIterator.php:47` | `:48` | = (`DocumentPath::exists()`). |
+
+## Historique neutre et configuration chiffrée (2.0, étape 2)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| `Hooks::SECURED_CONFIGS` (`'secured_configs'`) | `src/Glpi/Plugin/Hooks.php:766`, lu par `GLPIKey::getConfigs()` `:303` (contexte `plugin:<clé>`) | `:780`, `:301` | = ; `allowed_roots`, `drive_mappings`, `host_aliases` (littéraux dans `plugin_init`). |
+| `Config::setConfigurationValues($context, array $values = [])` | `src/Config.php:1504` : chiffre si `!empty($value) && isConfigSecured()` | `:1490` | = ; **clé illisible → valeur `''` enregistrée** : le plugin vérifie la clé avant (`PluginConfig::assertCanEncrypt()`). |
+| `Config::getConfigurationValues($context, array $names = [])` | `:1344` | `:1326` | = ; **ne déchiffre pas** (aucun `decrypt` dans `Config.php`) : `PluginConfig::loadStored()` déchiffre (`PathCipher::decryptConfigValue()`), valeur indéchiffrable → `''` (aucune racine). |
+| `Config::logConfigChange()` | `:1845` ; réglage sécurisé → `********` ; ancienne valeur « nom (contexte) valeur » | `:1790` | = ; via `Log::constructHistory()`, type `Config`, élément 1 (`Config::getLogTypeID()`). |
+| `Log::history()` : valeur JSON tableau/objet remplacée par `''` | `src/Log.php:248-271` | idem | D'où des nouvelles valeurs vides dans les lignes de configuration 1.x. Pas de comparaison ancienne/nouvelle : `******** → ********` est bien écrit. |
+| `Plugin::load($plugin_key, $withhook = false)` : autoloader puis `plugin_init_*` | `src/Plugin.php` (`registerPluginAutoloader` puis `$init_function()`) | idem | `Plugin::install()` appelle `load(..., true)` : le hook `secured_configs` est actif pendant `plugin_officelinks_install()`. |
+| Opérateur `LIKE` dans les critères | `src/DBmysqlIterator.php:91` | `:88` | = ; sélection des lignes d'historique de configuration 1.x (`LegacyHistory`). |

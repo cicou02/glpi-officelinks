@@ -14,6 +14,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   mise à jour. **Irréversible sans sauvegarde** de la base : une version 1.x
   réinstallée afficherait le texte chiffré. Sauvegarder aussi
   `config/glpicrypt.key`.
+- **Historique neutre** : un changement de chemin est historisé sans valeur
+  (« ******** »), seuls l'auteur et la date restent visibles. Les entrées
+  écrites en clair par les versions 1.x sont réécrites à la mise à jour
+  (chemins des documents et réglages du plugin).
+- **Configuration chiffrée** : racines, lecteurs et alias chiffrés dans
+  `glpi_configs` (hook `secured_configs`) ; l'historique de la configuration
+  n'affiche plus que « ******** ». Sans clé lisible, la configuration n'est
+  pas enregistrée.
 
 ### Modifié
 

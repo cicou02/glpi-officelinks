@@ -82,6 +82,39 @@ final class PathCipher
     }
 
     /**
+     * Déchiffre une valeur de configuration sécurisée (glpi_configs, chiffrée
+     * par Config::setConfigurationValues() grâce au hook secured_configs ;
+     * GLPI ne la déchiffre pas à la lecture).
+     *
+     * Une valeur encore en clair (JSON des versions 1.x) est renvoyée telle
+     * quelle. Une valeur indéchiffrable donne '' : aucune racine, donc tout
+     * chemin refusé (fermé par défaut).
+     */
+    public function decryptConfigValue(?string $stored): string
+    {
+        if ($stored === null || $stored === '') {
+            return '';
+        }
+        if (self::isPlainConfigValue($stored)) {
+            return $stored;
+        }
+        $plain = $this->key->decrypt($stored);
+        if (!is_string($plain) || $plain === $stored) {
+            return '';
+        }
+        return $plain;
+    }
+
+    /**
+     * Valeur de configuration en clair : JSON (« [ » ou « { »), caractères
+     * absents de l'alphabet base64.
+     */
+    public static function isPlainConfigValue(string $stored): bool
+    {
+        return str_starts_with($stored, '[') || str_starts_with($stored, '{');
+    }
+
+    /**
      * Vrai si le chiffrement fonctionne (clé de GLPI lisible).
      */
     public function isAvailable(): bool

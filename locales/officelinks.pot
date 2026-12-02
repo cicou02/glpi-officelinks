@@ -10,19 +10,19 @@ msgstr ""
 msgid "\"..\" is not allowed in the path"
 msgstr ""
 
-#: front/config.form.php:68
+#: front/config.form.php:74
 msgid "%1$s (ignored entries: %2$d)"
 msgstr ""
 
-#: src/PluginConfig.php:74
+#: src/PluginConfig.php:141
 msgid "%1$s, line %2$d: %3$s (%4$s)"
 msgstr ""
 
-#: front/config.form.php:62 src/PluginConfig.php:57 templates/config.html.twig:66
+#: front/config.form.php:68 src/PluginConfig.php:124 templates/config.html.twig:66
 msgid "Allowed roots"
 msgstr ""
 
-#: front/config.form.php:42
+#: front/config.form.php:45
 msgid "Configuration saved."
 msgstr ""
 
@@ -34,11 +34,11 @@ msgstr ""
 msgid "Displays a \"Show in File Explorer\" button on documents, which opens the folder containing the file with the file selected (file:// link). Disabled by default: it requires the Microsoft Edge policy IntranetFileLinksEnabled on workstations, GLPI served over HTTPS, and GLPI and the file share in the Local intranet zone."
 msgstr ""
 
-#: front/config.form.php:63 src/PluginConfig.php:58 templates/config.html.twig:78
+#: front/config.form.php:69 src/PluginConfig.php:125 templates/config.html.twig:78
 msgid "Drive letter mappings"
 msgstr ""
 
-#: front/config.form.php:64 src/PluginConfig.php:59 templates/config.html.twig:90
+#: front/config.form.php:70 src/PluginConfig.php:126 templates/config.html.twig:90
 msgid "Host aliases"
 msgstr ""
 
@@ -46,7 +46,7 @@ msgstr ""
 msgid "Installed version: %s"
 msgstr ""
 
-#: hook.php:132 templates/document_field.html.twig:71
+#: hook.php:152 templates/document_field.html.twig:71
 msgid "Network path"
 msgstr ""
 
@@ -66,7 +66,7 @@ msgstr ""
 msgid "No allowed root is configured: network paths cannot be saved on documents."
 msgstr ""
 
-#: front/config.form.php:71
+#: front/config.form.php:77
 msgid "OfficeLinks"
 msgstr ""
 
@@ -78,7 +78,7 @@ msgstr ""
 msgid "OfficeLinks configuration"
 msgstr ""
 
-#: hook.php:40
+#: hook.php:41 hook.php:109
 msgid "OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted."
 msgstr ""
 
@@ -122,6 +122,10 @@ msgstr ""
 msgid "Some stored entries are invalid and are ignored. They will be removed the next time this configuration is saved."
 msgstr ""
 
+#: front/config.form.php:49
+msgid "The GLPI encryption key is unavailable: the configuration cannot be saved encrypted."
+msgstr ""
+
 #: templates/config.html.twig:33
 msgid "The configuration was not saved. Please fix the following lines:"
 msgstr ""
@@ -158,19 +162,19 @@ msgstr ""
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr ""
 
-#: src/PluginConfig.php:67
+#: src/PluginConfig.php:134
 msgid "already defined on a previous line"
 msgstr ""
 
-#: src/PluginConfig.php:66
+#: src/PluginConfig.php:133
 msgid "expected format: source = target"
 msgstr ""
 
-#: src/PluginConfig.php:64
+#: src/PluginConfig.php:131
 msgid "invalid UNC path (\\\\server\\share expected)"
 msgstr ""
 
-#: src/PluginConfig.php:65
+#: src/PluginConfig.php:132
 msgid "invalid drive letter (A: to Z: expected)"
 msgstr ""
 
@@ -178,11 +182,11 @@ msgstr ""
 msgid "no allowed root is configured, contact your administrator"
 msgstr ""
 
-#: src/PluginConfig.php:69
+#: src/PluginConfig.php:136
 msgid "source and target are identical"
 msgstr ""
 
-#: src/PluginConfig.php:68
+#: src/PluginConfig.php:135
 msgid "target is not under an allowed root"
 msgstr ""
 

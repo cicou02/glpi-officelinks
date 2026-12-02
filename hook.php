@@ -9,6 +9,7 @@
 
 use Glpi\DBAL\QuerySubQuery;
 use GlpiPlugin\Officelinks\DocumentPath;
+use GlpiPlugin\Officelinks\LegacyHistory;
 use GlpiPlugin\Officelinks\Maintenance;
 use GlpiPlugin\Officelinks\PathCipher;
 use GlpiPlugin\Officelinks\PluginConfig;
@@ -91,11 +92,30 @@ function plugin_officelinks_install(array $args = []): bool
     // Valeurs par défaut (tout vide, liens file:// désactivés) sans écraser
     // une configuration existante. L'autoloader du plugin est actif ici
     // (Plugin::install() appelle Plugin::load(), cf. docs/compat.md).
-    $current = Config::getConfigurationValues(PluginConfig::CONTEXT);
-    $missing = array_diff_key(Settings::defaultStored(), $current);
-    if ($missing !== []) {
-        Config::setConfigurationValues(PluginConfig::CONTEXT, $missing);
+    // Les réglages sécurisés sont chiffrés par GLPI (hook secured_configs,
+    // actif ici : Plugin::load() appelle plugin_init avant l'installation).
+    try {
+        $current = Config::getConfigurationValues(PluginConfig::CONTEXT);
+        $missing = array_diff_key(Settings::defaultStored(), $current);
+        if ($missing !== []) {
+            PluginConfig::assertCanEncrypt();
+            Config::setConfigurationValues(PluginConfig::CONTEXT, $missing);
+        }
+
+        // 2.0 : réglages encore en clair (1.x) chiffrés.
+        PluginConfig::encryptLegacyValues();
+    } catch (RuntimeException) {
+        Session::addMessageAfterRedirect(
+            htmlescape(__('OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted.', 'officelinks')),
+            false,
+            ERROR
+        );
+        return false;
     }
+
+    // 2.0 : chemins et réglages écrits en clair dans l'historique par les
+    // versions 1.x remplacés par « ******** » (qui et quand sont conservés).
+    LegacyHistory::neutralize();
 
     // Installation ou mise à jour (bouton « Mettre à jour » de GLPI) : les
     // templates du plugin ont pu changer, GLPI ne les recompilerait pas.

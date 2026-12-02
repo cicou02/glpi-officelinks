@@ -320,7 +320,7 @@ final class DocumentHooks
 
     /**
      * Enregistre (ou supprime si vide) le chemin d'un document existant et
-     * ajoute une ligne à son historique : « Chemin réseau : ancien → nouveau ».
+     * ajoute une ligne neutre à son historique (« Chemin réseau : ******** »).
      */
     private static function persist(Document $item, string $path): void
     {
@@ -341,13 +341,13 @@ final class DocumentHooks
             }
         }
 
-        // Même condition que CommonDBTM::update() pour historiser.
+        // Même condition que CommonDBTM::update() pour historiser. Valeurs
+        // neutres : l'historique garde qui et quand, jamais le chemin.
         if ($item->dohistory && empty($item->input['_no_history'])) {
-            // Log::history() garde les 255 premiers caractères : on garde la fin.
             Log::history(
                 $id,
                 Document::class,
-                [DocumentPath::SEARCH_OPTION_ID, DocumentPath::forHistory($old), DocumentPath::forHistory($path)],
+                [DocumentPath::SEARCH_OPTION_ID, HistoryValues::forPath($old), HistoryValues::forPath($path)],
                 '',
                 0
             );

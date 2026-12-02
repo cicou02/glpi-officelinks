@@ -57,7 +57,7 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 ## Données
 
 - Table `glpi_plugin_officelinks_documents` : `id`, `documents_id` (unique, référence `glpi_documents`), `unc_path` TEXT **chiffré** (`PathCipher` → `GLPIKey`, déclaré au hook `secured_fields` ; jamais de chemin en clair en base, refus si la clé est absente), `date_creation`, `date_mod`. Charset, collation et signe de clé via les helpers de `DBConnection`.
-- Configuration via `Config` (contexte `plugin:officelinks`) :
+- Configuration via `Config` (contexte `plugin:officelinks`) ; `allowed_roots`, `drive_mappings`, `host_aliases` **chiffrés** (hook `secured_configs`, déchiffrés par `PluginConfig::loadStored()`) :
   - `allowed_roots` : liste de racines UNC autorisées ;
   - `drive_mappings` : lettre de lecteur → racine UNC (ex. `I:` → `\\internal.example.com\DFS\Informatique`) ;
   - `host_aliases` : chemin d'un serveur cible → chemin d'espace de noms DFS ;
@@ -71,6 +71,7 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 - `post_item_form` : n'agit que si l'objet est une instance de `Document`. Affiche le champ texte `_officelinks_path` (le préfixe `_` garantit que la valeur n'est jamais écrite dans `glpi_documents`), un aperçu et les boutons. Réutiliser les macros de `components/form/fields_macros.html.twig`.
 - `pre_item_add` / `pre_item_update` (Document) : normaliser puis valider. En cas de chemin invalide, `$item->input = false` et message via `Session::addMessageAfterRedirect()`. Une valeur vide supprime le lien.
 - `item_add` / `item_update` : upsert. `item_purge` : suppression.
+- Historique : valeurs neutres uniquement (`HistoryValues`, `********`), jamais de chemin ni de racine en clair dans `glpi_logs`.
 - Droits : la saisie suit le droit de modification du Document ; la page de configuration exige le droit `config` en mise à jour.
 - Option de recherche via `plugin_officelinks_getAddSearchOptionsNew()` (identifiant fixe, réservé au plugin, jointure `child`) pour afficher et rechercher le chemin dans Gestion > Documents.
 - JavaScript : si le nom du Document est vide, le préremplir avec le nom du fichier (sans extension) au moment de la saisie du chemin.
