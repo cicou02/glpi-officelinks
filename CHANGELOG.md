@@ -39,6 +39,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   sur le chemin complet, déchiffré et filtré côté serveur (« contient »,
   « est », « n'est pas », « est vide », casse ignorée). Tri désactivé sur
   cette colonne.
+- **Page de configuration en écriture seule** : les racines, lecteurs et
+  alias enregistrés sont affichés partiellement masqués
+  (`\\int•••\DFS\Inf•••`) et ne sont jamais envoyés en entier au
+  navigateur ; une case supprime une entrée, un champ « Ajouter » en crée.
+  Les erreurs sur une entrée existante affichent sa forme masquée. Une liste
+  modifiée entre-temps par un autre administrateur n'est pas écrasée.
 
 ### Supprimé
 

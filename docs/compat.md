@@ -321,3 +321,11 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | `Plugin::doOneHook($plugin_key, $hook, ...$args)` : fonction `plugin_<clé>_<hook>` de `hook.php` | `src/Plugin.php:1883` | idem | = ; uniquement si le plugin est actif. |
 | Option de recherche `'nosort' => true` | `SQLProvider.php:4113` | `:4369`, `:4740` | = ; pas de tri sur une valeur chiffrée. |
 | Types de recherche texte (`contains`, `equals`, `notequals`, `empty`) | `src/Glpi/Search/SearchOption.php:460` (`getActionsFor`) | idem | `PathSearch` reproduit `contains` (casse ignorée, ancres `^` et `$`), `equals`, `notequals` ; `empty` = documents sans ligne. |
+
+## Page de configuration en écriture seule (2.0, étape 6)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; liste masquée (capture `{% set %}` échappée). |
+| Macro `textareaField(name, value, label, options)` | `fields_macros.html.twig:220-244` | `:224-248` | Identique ; champs « Ajouter ». |
+| Macros du même template via `_self` (import automatique, Twig ≥ 2.11) | Twig `^3.27` ; utilisé par le cœur (`_self.field()` dans `fields_macros.html.twig`) | idem | Macro `entries()` de `config.html.twig`. |

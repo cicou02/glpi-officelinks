@@ -74,6 +74,7 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 - `item_add` / `item_update` : upsert. `item_purge` : suppression.
 - Historique : valeurs neutres uniquement (`HistoryValues`, `********`), jamais de chemin ni de racine en clair dans `glpi_logs`.
 - Droits : la saisie suit le droit de modification du Document ; la page de configuration exige le droit `config` en mise à jour.
+- Page de configuration **en écriture seule** (2.0) : entrées existantes affichées masquées (`ConfigMask`, 3 premiers caractères de chaque dossier + `•••`), suppression par case à cocher, ajout par champ vide (`Settings::applyChanges()`) ; jamais de valeur complète dans la page ni dans un message d'erreur.
 - Option de recherche via `plugin_officelinks_getAddSearchOptionsNew()` (identifiant fixe, réservé au plugin, jointure `child`, `nosort`) dans Gestion > Documents : la colonne affiche le **nom du fichier** (`plugin_officelinks_giveItem`) ; la recherche déchiffre et filtre en PHP (`plugin_officelinks_addWhere`, `PathSearch`), volume modeste.
 - JavaScript : si le nom du Document est vide, le préremplir avec le nom du fichier (sans extension) au moment de la saisie du chemin.
 

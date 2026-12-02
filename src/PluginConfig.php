@@ -116,7 +116,7 @@ final class PluginConfig
      * Message traduit (texte brut, à échapper à l'affichage) pour une erreur
      * renvoyée par Settings::fromForm().
      *
-     * @param array{field: string, line: int, value: string, reason: string} $error
+     * @param array{field: string, line: int, value: string, reason: string, existing?: bool} $error
      */
     public static function formErrorMessage(array $error): string
     {
@@ -137,8 +137,12 @@ final class PluginConfig
             default                           => $error['reason'],
         };
 
+        // Entrée existante : numéro dans la liste et valeur masquée
+        // (Settings::applyChanges()) ; ligne ajoutée : valeur saisie.
         return sprintf(
-            __('%1$s, line %2$d: %3$s (%4$s)', 'officelinks'),
+            !empty($error['existing'])
+                ? __('%1$s, existing entry %2$d: %3$s (%4$s)', 'officelinks')
+                : __('%1$s, added line %2$d: %3$s (%4$s)', 'officelinks'),
             $field,
             $error['line'],
             $reason,

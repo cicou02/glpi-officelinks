@@ -10,23 +10,31 @@ msgstr ""
 msgid "\"..\" is not allowed in the path"
 msgstr ""
 
-#: front/config.form.php:75
+#: front/config.form.php:95
 msgid "%1$s (ignored entries: %2$d)"
 msgstr ""
 
-#: src/PluginConfig.php:141
-msgid "%1$s, line %2$d: %3$s (%4$s)"
+#: src/PluginConfig.php:145
+msgid "%1$s, added line %2$d: %3$s (%4$s)"
+msgstr ""
+
+#: src/PluginConfig.php:144
+msgid "%1$s, existing entry %2$d: %3$s (%4$s)"
 msgstr ""
 
 #: templates/document_field.html.twig:62
 msgid "A network path is saved (hidden). Enter a new path to replace it; leave the field empty to keep it."
 msgstr ""
 
-#: front/config.form.php:69 src/PluginConfig.php:124 templates/config.html.twig:66
+#: templates/config.html.twig:121
+msgid "Add: %s"
+msgstr ""
+
+#: front/config.form.php:89 src/PluginConfig.php:124 templates/config.html.twig:64
 msgid "Allowed roots"
 msgstr ""
 
-#: front/config.form.php:47
+#: front/config.form.php:70
 msgid "Configuration saved."
 msgstr ""
 
@@ -34,11 +42,11 @@ msgstr ""
 msgid "Copy path"
 msgstr ""
 
-#: front/config.form.php:70 src/PluginConfig.php:125 templates/config.html.twig:78
+#: front/config.form.php:90 src/PluginConfig.php:125 templates/config.html.twig:68
 msgid "Drive letter mappings"
 msgstr ""
 
-#: front/config.form.php:71 src/PluginConfig.php:126 templates/config.html.twig:90
+#: front/config.form.php:91 src/PluginConfig.php:126 templates/config.html.twig:72
 msgid "Host aliases"
 msgstr ""
 
@@ -70,7 +78,11 @@ msgstr ""
 msgid "No allowed root is configured: network paths cannot be saved on documents."
 msgstr ""
 
-#: front/config.form.php:78
+#: templates/config.html.twig:96
+msgid "None"
+msgstr ""
+
+#: front/config.form.php:98
 msgid "OfficeLinks"
 msgstr ""
 
@@ -86,15 +98,15 @@ msgstr ""
 msgid "OfficeLinks: the GLPI encryption key (config/glpicrypt.key) is unavailable; network paths cannot be encrypted."
 msgstr ""
 
-#: templates/config.html.twig:62
+#: templates/config.html.twig:65
 msgid "One UNC root per line. Only files located under one of these roots can be linked to a document. Matching is case-insensitive and done folder by folder."
 msgstr ""
 
-#: templates/config.html.twig:86
+#: templates/config.html.twig:73
 msgid "One alias per line: target server path = DFS namespace path. Paths entered with the target server are rewritten to the DFS namespace."
 msgstr ""
 
-#: templates/config.html.twig:74
+#: templates/config.html.twig:69
 msgid "One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path."
 msgstr ""
 
@@ -114,6 +126,10 @@ msgstr ""
 msgid "Remove the network path"
 msgstr ""
 
+#: templates/config.html.twig:60
+msgid "Saved entries are partly hidden and cannot be edited: tick an entry to remove it, and enter new entries in the field below it."
+msgstr ""
+
 #: templates/config.html.twig:24
 msgid "See the release"
 msgstr ""
@@ -122,8 +138,12 @@ msgstr ""
 msgid "Some stored entries are invalid and are ignored. They will be removed the next time this configuration is saved."
 msgstr ""
 
-#: front/config.form.php:51
+#: front/config.form.php:74
 msgid "The GLPI encryption key is unavailable: the configuration cannot be saved encrypted."
+msgstr ""
+
+#: front/config.form.php:61
+msgid "The configuration was changed in the meantime. Reload the page and try again."
 msgstr ""
 
 #: templates/config.html.twig:33
@@ -184,6 +204,10 @@ msgstr ""
 
 #: src/DocumentHooks.php:414
 msgid "no allowed root is configured, contact your administrator"
+msgstr ""
+
+#: templates/config.html.twig:106
+msgid "remove"
 msgstr ""
 
 #: src/PluginConfig.php:136
