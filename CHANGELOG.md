@@ -4,7 +4,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
-### Sécurité (2.0, en cours)
+## [2.0.0] - 2026-12-02
+
+Version axée sur la confidentialité des chemins réseau. **Mise à jour depuis
+1.x : sauvegarder d'abord la base et `config/glpicrypt.key`** (migration non
+réversible sans sauvegarde ; voir le README, « Mise à jour de 1.x vers 2.0 »).
+
+### Sécurité
 
 - Chemins réseau **chiffrés en base** avec la clé de GLPI (`GLPIKey`,
   `config/glpicrypt.key`) ; colonne déclarée au hook `secured_fields`

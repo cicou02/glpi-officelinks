@@ -23,7 +23,7 @@ Aucun binaire n'est stocké dans GLPI. Le but est d'indexer les documents, d'acc
 - `plugin_version_officelinks()` : `requirements` → glpi `min` 11.0.0, `max` 12.0.99 ; php `min` 8.2.
 - Sources de référence clonées en lecture seule, **non versionnées** (`.gitignore`) :
   - `.glpi-src/11.0.8` (tag `11.0.8`, version de production)
-  - `.glpi-src/12.0.1` (tag `12.0.1`)
+  - `.glpi-src/12.0.1` (tag `12.0.1`) et `.glpi-src/12.0.2` (instance de test)
 - **Avant d'utiliser une API du cœur** (classe, méthode, hook, macro Twig, constante), vérifier dans les DEUX arborescences qu'elle existe avec la même signature. Ne jamais se fier à la mémoire pour une API GLPI : elles ont beaucoup changé entre 10, 11 et 12. Tenir à jour `docs/compat.md` (API utilisée → fichier:ligne en 11 et en 12).
 
 Règles de compatibilité déjà identifiées :
@@ -61,7 +61,7 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
   - `allowed_roots` : liste de racines UNC autorisées ;
   - `drive_mappings` : lettre de lecteur → racine UNC (ex. `I:` → `\\internal.example.com\DFS\Informatique`) ;
   - `host_aliases` : chemin d'un serveur cible → chemin d'espace de noms DFS ;
-  - `enable_file_links` : booléen, **désactivé par défaut**.
+  - `enable_file_links` : booléen, **ignoré depuis 2.0** (bouton « Afficher dans l'Explorateur » supprimé), conservé en base à `0`.
 - On stocke **uniquement le chemin UNC canonique, chiffré**. L'URI est générée à l'affichage, pour pouvoir changer les règles de génération sans migrer de données.
 - La désinstallation supprime la table et la configuration.
 - Aucune valeur propre à l'entreprise (nom de domaine, racines) n'est écrite en dur dans le code : tout passe par la configuration.

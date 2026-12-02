@@ -9,11 +9,15 @@ displayed, the plugin generates native opening links:
 - **Office files** (Word, Excel, PowerPoint, Visio): an "Open in Word" button
   (`ms-word:` protocol and equivalents) that opens the file **for editing,
   directly on the DFS share**;
-- **all files**: a "Copy path" button;
-- **optional**: a "Show in File Explorer" button.
+- **all files**: a "Copy path" button.
 
 No file is stored in GLPI: the plugin indexes documents, speeds up searches and
 centralises access points.
+
+Since version 2.0, network paths are **confidential**: they are encrypted in
+the database, never written in the pages (only the file name is shown), kept
+out of the history, and the configuration page shows the allowed roots
+partly hidden. See [Data protection](#data-protection).
 
 > **Project status.** OfficeLinks was built for the internal needs of one
 > organisation (Windows workstations, Microsoft Edge, Microsoft 365, a DFS
@@ -27,6 +31,7 @@ centralises access points.
 
 Contents: [Requirements](#requirements) · [Installation](#installation) ·
 [Upgrade](#upgrade) · [Configuration](#configuration) · [Usage](#usage) ·
+[Data protection](#data-protection) ·
 [Workstation deployment](#workstation-deployment-group-policy) ·
 [Known limitations](#known-limitations) · [Troubleshooting](#troubleshooting) ·
 [Development](#development)
@@ -74,7 +79,9 @@ Contents: [Requirements](#requirements) · [Installation](#installation) ·
 
 Installation creates the `glpi_plugin_officelinks_documents` table and the
 configuration (`plugin:officelinks` context, empty by default). Uninstalling
-removes both.
+removes both. Installation requires the GLPI encryption key
+(`config/glpicrypt.key`, created by GLPI itself): without a readable key, it
+fails without changing anything.
 
 ## Upgrade
 
@@ -89,9 +96,27 @@ The upgrade clears the GLPI template cache by itself: no `cache:clear` needed.
 The plugin configuration page tells you when a newer version is published on
 GitHub (checked by the administrator's browser, cached for 12 hours).
 
-**Files changed without a version change** (development, `git pull` of a
-branch): GLPI does not offer an upgrade and, in production, does not recompile
-templates; clear the cache manually:
+### Upgrading from 1.x to 2.0
+
+**Back up the database and `config/glpicrypt.key` first.** The 2.0 upgrade:
+
+- encrypts the saved paths (the `unc_path` column becomes `TEXT`) and the
+  allowed roots, drive mappings and host aliases;
+- replaces with `********` the paths and roots that 1.x wrote in clear in the
+  history (`glpi_logs`); who changed what, and when, is kept.
+
+It cannot be undone without a backup: a 1.x version reinstalled over 2.0 data
+would show encrypted text. Behaviour changes:
+
+- an **empty** "Network path" field now **keeps** the saved path; the
+  "Remove the network path" checkbox removes it (API: send
+  `_officelinks_remove=1`);
+- the "Show in File Explorer" button and its option are removed.
+
+### Files changed without a version change
+
+In development (`git pull` of a branch), GLPI does not offer an upgrade and,
+in production, does not recompile templates; clear the cache manually:
 
 ```bash
 php bin/console cache:clear
@@ -100,14 +125,18 @@ php bin/console cache:clear
 ## Configuration
 
 *Setup > Plugins > OfficeLinks* ("Configure" icon). The page requires the
-"Setup" right with update permission. One entry per line:
+"Setup" right with update permission.
+
+The page is **write-only**: saved entries are shown partly hidden (each
+folder reduced to its first three characters, for example
+`\\int•••\DFS\Inf•••`) and cannot be edited. Tick an entry to remove it;
+type new entries, one per line, in the "Add" field below each list:
 
 | Field | Format | Example |
 |---|---|---|
 | Allowed roots | `\\host\share[\folder]` | `\\internal.example.com\DFS\IT` |
 | Drive letter mappings | `X: = \\host\share[\folder]` | `I: = \\internal.example.com\DFS\IT` |
 | Host aliases | `\\server\share = \\host\namespace[\folder]` | `\\srv-files01\IT$ = \\internal.example.com\DFS\IT` |
-| Show the "Show in File Explorer" button | checkbox | disabled by default |
 
 - **Allowed roots**: only files located under one of these roots can be
   linked. Matching is case-insensitive and done folder by folder
@@ -118,16 +147,19 @@ php bin/console cache:clear
 - **Host aliases**: a path entered with the target server
   (`\\srv-files01\...`) is rewritten to the DFS namespace.
 - Drive and alias targets must be under an allowed root. If a line is
-  invalid, nothing is saved and errors are listed with their line number.
+  invalid, nothing is saved; errors give the added line number, or the
+  existing entry in its hidden form.
+- If another administrator changed the configuration in the meantime,
+  nothing is applied: reload the page.
 
 ### Security
 
 The list of allowed roots is the actual protection of the plugin. An `ms-word:`
 link to an arbitrary server can make the clicking user's computer send its
 NetNTLM hash to that server. GLPI therefore validates every path on save, and
-validates the saved path again on every display: if a root is removed from the
-configuration, the related documents no longer show opening links (copying
-the path remains possible).
+validates the saved path again on every opening: if a root is removed from
+the configuration, the related documents no longer show opening links
+(copying the path remains possible).
 
 ## Usage
 
@@ -141,32 +173,65 @@ On a document (*Management > Documents*), the **Network path** field accepts:
 
 While typing, a preview line checks the format of the path (or shows why it
 will be rejected). The allowed roots, drive letters and aliases are never sent
-to the browser: they are checked when the document is saved. If the document name is empty, it is filled with the file
-name without extension. Only the canonical UNC path is saved; clearing the
-field removes the link.
+to the browser: they are checked when the document is saved. If the document
+name is empty, it is filled with the file name without extension. Only the
+canonical UNC path is saved, encrypted.
+
+Once saved, the path is **hidden**:
+
+- the form shows the file name and its icon, never the path; the field stays
+  empty: type a new path to replace the saved one, leave it empty to keep it,
+  or tick **Remove the network path**;
+- **Open in Word/Excel/…** goes through the GLPI server, which checks the
+  document read right and the allowed roots, then hands the link to Office;
+- **Copy path** asks the server for the path when clicked.
 
 The path is also:
 
-- **searchable**: "Network path" column and criterion in
-  *Management > Documents*;
-- **tracked**: every change adds a line to the document's *Historical* tab.
+- **searchable**: "Network path" column (file name) and criterion in
+  *Management > Documents*; the search covers the full path ("contains",
+  "is", "is not", "is empty", case-insensitive, `^` and `$` anchors); the
+  column cannot be sorted;
+- **tracked**: every change adds a line to the document's *Historical* tab,
+  without the value (`********`).
 
-Editing follows the document update right; a read-only user sees the path and
-the buttons.
+Editing follows the document update right; a read-only user sees the file name
+and the buttons.
 
 The interface is available in English and French.
 
+## Data protection
+
+| What | Where | Protection |
+|---|---|---|
+| Document paths | `glpi_plugin_officelinks_documents.unc_path` | Encrypted with the GLPI key (`GLPIKey`, XChaCha20-Poly1305); re-encrypted by `php bin/console glpi:security:change_key` |
+| Allowed roots, drive mappings, host aliases | `glpi_configs` (`plugin:officelinks`) | Encrypted by GLPI (secured settings); history shows `********` |
+| Path changes | Document history (`glpi_logs`) | Value replaced by `********`; author and date kept |
+| Paths in pages | Document form, search results, page source | Never sent: file name only; opening and copying go through the server |
+| Roots in pages | Configuration page, document form | Partly hidden on the configuration page; never sent to the document form |
+
+- **Keep a backup of `config/glpicrypt.key`**: without it, the paths and the
+  configuration cannot be read (GLPI needs it anyway for LDAP or mail
+  passwords). Without a readable key, the plugin saves nothing.
+- Encryption protects against a leak of the **database alone** (dump, backup,
+  read-only SQL access). It does not protect against someone who controls the
+  GLPI server, where the key lives, nor against an authorised user.
+- Hiding the path prevents reading or harvesting the folder tree from GLPI. It
+  does not replace the file share permissions: once a file is opened, Office
+  shows its location, and a copied path is in the clipboard.
+- Database backups and binary logs made **before** the 2.0 upgrade still
+  contain paths in clear.
+
 ## Workstation deployment (Group Policy)
 
-Three settings, to deploy with Group Policy. The Edge policies require the
+Two settings, to deploy with Group Policy. The Edge policies require the
 Microsoft Edge administrative templates (`MSEdge.admx`). In the examples,
 replace `glpi.example.com` and `internal.example.com` with your own names.
 
 ### 1. Local intranet zone for the DFS share (recommended)
 
 Puts the DFS share (and GLPI) in the *Local intranet* zone: Office then opens
-DFS files without treating them as coming from the Internet, and it is a
-prerequisite of the "Show in File Explorer" button.
+DFS files without treating them as coming from the Internet.
 
 *Computer Configuration > Policies > Administrative Templates > Windows
 Components > Internet Explorer > Internet Control Panel > Security Page*:
@@ -181,11 +246,12 @@ Components > Internet Explorer > Internet Control Panel > Security Page*:
 - or, for the share only, **Intranet Sites: Include all network paths
   (UNCs)**: Enabled.
 
-The Edge policies below rely on this same intranet zone definition.
 
 ### 2. Open Office without a prompt: `AutoLaunchProtocolsFromOrigins` (recommended)
 
-Without this setting, Edge asks on every click whether to open Word.
+Without this setting, Edge asks on every click whether to open Word. The
+"Open in …" button goes through a GLPI page that redirects to the Office link:
+the origin to allow is still the GLPI one.
 
 *Computer Configuration > Policies > Administrative Templates > Microsoft
 Edge*: **Define a list of protocols that can launch an external application
@@ -208,28 +274,11 @@ Value (JSON, on a single line in the policy):
 - Registry equivalent: key `HKLM\SOFTWARE\Policies\Microsoft\Edge`, value
   `AutoLaunchProtocolsFromOrigins` (`REG_SZ`) containing the JSON.
 
-### 3. "Show in File Explorer" button: `IntranetFileLinksEnabled` (optional)
-
-Only needed if the option is enabled in the plugin configuration. The button
-opens File Explorer on the file's folder, **with the file selected**.
-
-*Computer Configuration > Policies > Administrative Templates > Microsoft Edge
-> Content settings*: **Allow intranet zone file URL links from Microsoft Edge
-to open in Windows File Explorer**: Enabled. Edge 95 and later.
-
-Conditions set by Edge:
-
-- GLPI must be served over **HTTPS** and be in the Local intranet zone;
-- the DFS share must be in the Local intranet zone (setting 1).
-
-Registry equivalent: key `HKLM\SOFTWARE\Policies\Microsoft\Edge`, value
-`IntranetFileLinksEnabled` (`REG_DWORD`) set to `1`.
-
 ### Checking a workstation
 
 1. `gpupdate /force`, then restart Edge.
-2. Open `edge://policy`: `AutoLaunchProtocolsFromOrigins` (and, if used,
-   `IntranetFileLinksEnabled`) are listed with status "OK".
+2. Open `edge://policy`: `AutoLaunchProtocolsFromOrigins` is listed with
+   status "OK".
 3. In GLPI, click "Open in Word" on a document: Word opens without an Edge
    prompt.
 
@@ -240,12 +289,16 @@ Registry equivalent: key `HKLM\SOFTWARE\Policies\Microsoft\Edge`, value
   it and opens the file for editing. The button is therefore not offered.
 - **Path length**: Office does not open paths longer than 256 characters (216
   for Excel), although the plugin accepts up to 1024.
-- **History**: GLPI limits each value to 255 characters; for a longer path,
-  the end (folder, file name) is kept, preceded by "…".
+- **History**: the value of a path is never recorded (`********`), only who
+  changed it and when.
+- **Search**: paths are decrypted on the server for every search on this
+  criterion; fine for a few thousand documents, not designed for very large
+  volumes. The column cannot be sorted.
+- **No "Show in File Explorer"** since 2.0: a `file://` link would expose
+  the path in the page, and browsers block a server redirect to `file://`.
 - **No existence check**: the GLPI server does not access the DFS share; a
   moved or deleted file is not detected.
-- **PDF, images, etc.**: no direct opening from the browser; use "Copy path"
-  (or "Show in File Explorer").
+- **PDF, images, etc.**: no direct opening from the browser; use "Copy path".
 
 ## Troubleshooting
 
@@ -253,7 +306,9 @@ Registry equivalent: key `HKLM\SOFTWARE\Policies\Microsoft\Edge`, value
 |---|---|
 | Nothing changed on screen after an update | Unchanged version (no "Upgrade" button): `php bin/console cache:clear`, then Ctrl+F5. |
 | Edge asks every time whether to open Word | `AutoLaunchProtocolsFromOrigins` missing, or origin different from the actual GLPI address (scheme, port, path). Check `edge://policy`. |
-| "Show in File Explorer" does nothing | `IntranetFileLinksEnabled` missing, GLPI over http, or GLPI/DFS outside the Local intranet zone. |
+| "Open in …" shows an "access denied" page | No read right on the document, the path's root was removed from the configuration, or the link was opened from another site. |
+| "Copy path" shows "Unable to copy the path." | Session expired (reload the page), no read right on the document, or the browser refused clipboard access (GLPI served over http). |
+| "Network path not saved: the GLPI encryption key is unavailable" | `config/glpicrypt.key` missing or unreadable by the web server; GLPI shows the same problem on its own pages. |
 | "Network path rejected: …" on save | The message gives the reason; usually a path outside the allowed roots or an unconfigured drive letter. |
 | Yellow warning "The saved path is no longer allowed" | The path's root was removed from the configuration: opening links are disabled, copying still works. |
 | `Duplicate key 21500` in `php-errors.log` | Another plugin uses the same search option ID on Document. |
@@ -279,7 +334,7 @@ tests/js/officelinks.test.js`, Node 18 or later); the latter compare the
 JavaScript preview with the results of `PathNormalizer`, which is the
 reference implementation.
 
-- **Reference sources**: clone the `11.0.8` and `12.0.1` tags of
+- **Reference sources**: clone the `11.0.8`, `12.0.1` and `12.0.2` tags of
   `glpi-project/glpi` into `.glpi-src/` (not versioned) and check any core API
   there before using it; record the result in [docs/compat.md](docs/compat.md).
 - **Translations**: strings are written in English with
