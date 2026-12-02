@@ -139,8 +139,9 @@ On a document (*Management > Documents*), the **Network path** field accepts:
 - a configured drive letter: `I:\Info\Procedure.docx`;
 - a `file://internal.example.com/DFS/...` URI.
 
-While typing, a preview line shows the path that will be saved (or why it
-will be rejected). If the document name is empty, it is filled with the file
+While typing, a preview line checks the format of the path (or shows why it
+will be rejected). The allowed roots, drive letters and aliases are never sent
+to the browser: they are checked when the document is saved. If the document name is empty, it is filled with the file
 name without extension. Only the canonical UNC path is saved; clearing the
 field removes the link.
 

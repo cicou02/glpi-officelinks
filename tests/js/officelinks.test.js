@@ -28,6 +28,31 @@ for (const testCase of vectors.cases) {
     });
 }
 
+// Aperçu sans configuration (checkSyntax) : ne refuse jamais un chemin que le
+// serveur accepte, et refuse avec le même motif les erreurs de forme pure.
+const SYNTAX_REASONS = new Set(['empty', 'control_char', 'invalid_encoding', 'device_path', 'dot_segment', 'forbidden_char', 'not_unc']);
+
+for (const testCase of vectors.cases) {
+    if (testCase.expected.ok) {
+        test(`aperçu sans configuration, accepté par PHP : ${testCase.name}`, () => {
+            assert.equal(officelinks.checkSyntax(testCase.input, {maxLength: 1024}).ok, true);
+        });
+    } else if (SYNTAX_REASONS.has(testCase.expected.reason)) {
+        test(`aperçu sans configuration, même refus que PHP : ${testCase.name}`, () => {
+            assert.deepEqual(officelinks.checkSyntax(testCase.input, {maxLength: 1024}), testCase.expected);
+        });
+    }
+}
+
+test('aperçu sans configuration : lecteur, hôte inconnu, dossier', () => {
+    assert.deepEqual(officelinks.checkSyntax('"i:/Docs//a b.docx"', {}), {ok: true, path: 'I:\\Docs\\a b.docx'});
+    // Racine non vérifiée côté navigateur : le serveur refusera à l'enregistrement.
+    assert.deepEqual(officelinks.checkSyntax('\\\\autre\\x\\a.docx', {}), {ok: true, path: '\\\\autre\\x\\a.docx'});
+    assert.deepEqual(officelinks.checkSyntax('\\\\h\\s', {}), {ok: false, reason: 'folder'});
+    assert.deepEqual(officelinks.checkSyntax('\\\\h\\s\\dossier', {}), {ok: false, reason: 'folder'});
+    assert.deepEqual(officelinks.checkSyntax('I:\\', {}), {ok: false, reason: 'folder'});
+});
+
 test('aucune racine : tout est refusé', () => {
     assert.deepEqual(
         officelinks.normalize('\\\\h\\s\\a.docx', {allowedRoots: [], driveMappings: {}, hostAliases: {}}),

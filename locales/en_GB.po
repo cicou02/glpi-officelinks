@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/DocumentHooks.php:396
+#: src/DocumentHooks.php:394
 msgid "\"..\" is not allowed in the path"
 msgstr ""
 
@@ -55,11 +55,11 @@ msgstr ""
 msgid "Network path actions"
 msgstr ""
 
-#: src/DocumentHooks.php:377
+#: src/DocumentHooks.php:375
 msgid "Network path not saved: the GLPI encryption key is unavailable. Contact your administrator."
 msgstr ""
 
-#: src/DocumentHooks.php:364
+#: src/DocumentHooks.php:362
 msgid "Network path rejected: %1$s (%2$s)"
 msgstr ""
 
@@ -99,7 +99,7 @@ msgstr ""
 msgid "Open in %s"
 msgstr ""
 
-#: src/DocumentHooks.php:162
+#: src/DocumentHooks.php:160
 msgid "Opens with %s."
 msgstr ""
 
@@ -131,7 +131,7 @@ msgstr ""
 msgid "The configuration was not saved. Please fix the following lines:"
 msgstr ""
 
-#: src/DocumentHooks.php:161
+#: src/DocumentHooks.php:159
 msgid "The network path will be removed when the document is saved."
 msgstr ""
 
@@ -139,7 +139,7 @@ msgstr ""
 msgid "The saved path is no longer allowed (%s): opening links are disabled."
 msgstr ""
 
-#: src/DocumentHooks.php:160
+#: src/DocumentHooks.php:158
 msgid "This path will be rejected:"
 msgstr ""
 
@@ -151,15 +151,15 @@ msgstr ""
 msgid "Unable to copy the path. Select it and press Ctrl+C."
 msgstr ""
 
-#: src/DocumentHooks.php:159
-msgid "Will be saved as:"
+#: src/DocumentHooks.php:157
+msgid "Valid format (the allowed roots are checked when saving):"
 msgstr ""
 
-#: src/DocumentHooks.php:394
+#: src/DocumentHooks.php:392
 msgid "\\\\?\\ and \\\\.\\ paths are not allowed"
 msgstr ""
 
-#: src/DocumentHooks.php:393
+#: src/DocumentHooks.php:391
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr ""
 
@@ -179,7 +179,7 @@ msgstr ""
 msgid "invalid drive letter (A: to Z: expected)"
 msgstr ""
 
-#: src/DocumentHooks.php:399
+#: src/DocumentHooks.php:397
 msgid "no allowed root is configured, contact your administrator"
 msgstr ""
 
@@ -191,34 +191,34 @@ msgstr ""
 msgid "target is not under an allowed root"
 msgstr ""
 
-#: src/DocumentHooks.php:397
+#: src/DocumentHooks.php:395
 msgid "the path contains a character forbidden by Windows"
 msgstr ""
 
-#: src/DocumentHooks.php:392
+#: src/DocumentHooks.php:390
 msgid "the path contains control characters"
 msgstr ""
 
-#: src/DocumentHooks.php:391
+#: src/DocumentHooks.php:389
 msgid "the path contains invalid characters"
 msgstr ""
 
-#: src/DocumentHooks.php:389
+#: src/DocumentHooks.php:387
 msgid "the path is empty"
 msgstr ""
 
-#: src/DocumentHooks.php:400
+#: src/DocumentHooks.php:398
 msgid "the path is outside the allowed roots"
 msgstr ""
 
-#: src/DocumentHooks.php:390
+#: src/DocumentHooks.php:388
 msgid "the path is too long"
 msgstr ""
 
-#: src/DocumentHooks.php:398
+#: src/DocumentHooks.php:396
 msgid "the path must designate a file, not a folder"
 msgstr ""
 
-#: src/DocumentHooks.php:395
+#: src/DocumentHooks.php:393
 msgid "this drive letter is not configured"
 msgstr ""

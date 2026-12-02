@@ -67,7 +67,7 @@ final class DocumentHooks
             'canedit'    => $canedit,
             'max_length' => PathNormalizer::MAX_LENGTH,
             'links'      => $path === null ? null : self::buildLinks($path, $settings),
-            'js_config'  => $canedit ? self::jsConfig($settings) : null,
+            'js_config'  => $canedit ? self::jsConfig() : null,
         ]);
     }
 
@@ -122,12 +122,16 @@ final class DocumentHooks
     }
 
     /**
-     * Données de l'aperçu JavaScript (reproduction non contractuelle de
-     * PathNormalizer : seule la validation serveur fait foi).
+     * Données de l'aperçu JavaScript (vérification de forme seule : seule la
+     * validation serveur fait foi).
+     *
+     * Aucune racine, lettre de lecteur ni alias n'est envoyé au navigateur
+     * (confidentialité de l'arborescence) : ils sont vérifiés à
+     * l'enregistrement.
      *
      * @return array<string, mixed>
      */
-    private static function jsConfig(Settings $settings): array
+    private static function jsConfig(): array
     {
         $reasons = [];
         foreach (
@@ -138,25 +142,19 @@ final class DocumentHooks
                 InvalidPathException::CONTROL_CHAR,
                 InvalidPathException::NOT_UNC,
                 InvalidPathException::DEVICE_PATH,
-                InvalidPathException::UNMAPPED_DRIVE,
                 InvalidPathException::DOT_SEGMENT,
                 InvalidPathException::FORBIDDEN_CHAR,
                 InvalidPathException::FOLDER,
-                InvalidPathException::NO_ALLOWED_ROOTS,
-                InvalidPathException::ROOT_NOT_ALLOWED,
             ] as $reason
         ) {
             $reasons[$reason] = self::reasonMessage($reason);
         }
 
         return [
-            'allowedRoots'  => $settings->allowedRoots,
-            'driveMappings' => (object) $settings->driveMappings,
-            'hostAliases'   => (object) $settings->hostAliases,
-            'maxLength'     => PathNormalizer::MAX_LENGTH,
-            'officeTypes'   => LinkBuilder::officeExtensions(),
-            'messages'      => [
-                'valid'      => __('Will be saved as:', 'officelinks'),
+            'maxLength'   => PathNormalizer::MAX_LENGTH,
+            'officeTypes' => LinkBuilder::officeExtensions(),
+            'messages'    => [
+                'valid'      => __('Valid format (the allowed roots are checked when saving):', 'officelinks'),
                 'invalid'    => __('This path will be rejected:', 'officelinks'),
                 'removal'    => __('The network path will be removed when the document is saved.', 'officelinks'),
                 'office'     => __('Opens with %s.', 'officelinks'),

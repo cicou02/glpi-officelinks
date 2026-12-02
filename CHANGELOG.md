@@ -22,6 +22,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   `glpi_configs` (hook `secured_configs`) ; l'historique de la configuration
   n'affiche plus que « ******** ». Sans clé lisible, la configuration n'est
   pas enregistrée.
+- **Aperçu sans configuration** : les racines, lettres de lecteur et alias ne
+  sont plus envoyés au navigateur. L'aperçu vérifie la forme du chemin ; les
+  racines sont vérifiées à l'enregistrement.
 
 ### Modifié
 

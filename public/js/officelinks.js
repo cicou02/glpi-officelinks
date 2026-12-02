@@ -188,11 +188,34 @@
     }
 
     /**
+     * Reproduction de PathNormalizer::normalize() (racines, lecteurs, alias).
+     * Utilisée par les tests de conformité avec le PHP ; l'interface n'a plus
+     * la configuration (non envoyée au navigateur) et utilise checkSyntax().
+     *
      * @param {string} input
      * @param {{allowedRoots: string[], driveMappings: Object<string,string>, hostAliases: Object<string,string>, maxLength: number}} config
      * @returns {{ok: true, path: string}|{ok: false, reason: string}}
      */
     function normalize(input, config) {
+        return normalizeCore(input, config, false);
+    }
+
+    /**
+     * Vérification de forme seule, sans configuration : caractères, « .. »,
+     * préfixes de périphérique, séparateurs, extension, longueur. Les racines
+     * autorisées, lettres de lecteur et alias ne sont vérifiés qu'à
+     * l'enregistrement (serveur). Ne refuse jamais un chemin que le serveur
+     * accepte (tests Node).
+     *
+     * @param {string} input
+     * @param {{maxLength: number}} config
+     * @returns {{ok: true, path: string}|{ok: false, reason: string}}
+     */
+    function checkSyntax(input, config) {
+        return normalizeCore(input, config || {}, true);
+    }
+
+    function normalizeCore(input, config, syntaxOnly) {
         try {
             if (new TextEncoder().encode(input).length > MAX_INPUT_BYTES) {
                 reject('too_long');
@@ -210,7 +233,17 @@
 
             var segments;
             var drive = /^([A-Za-z]):[\\/]([\s\S]*)$/.exec(path);
-            if (drive !== null) {
+            if (drive !== null && syntaxOnly) {
+                var driveRest = splitSegments(drive[2]);
+                if (driveRest.length === 0 || !/^[\s\S]+\.[^.\s]+$/.test(driveRest[driveRest.length - 1])) {
+                    reject('folder');
+                }
+                var drivePath = drive[1].toUpperCase() + ':\\' + driveRest.join('\\');
+                if (codePointLength(drivePath) > (config.maxLength || 1024)) {
+                    reject('too_long');
+                }
+                return {ok: true, path: drivePath};
+            } else if (drive !== null) {
                 var letter = drive[1].toUpperCase() + ':';
                 var mappings = config.driveMappings || {};
                 if (!Object.prototype.hasOwnProperty.call(mappings, letter)) {
@@ -238,6 +271,21 @@
                     segments = aliases[i].to.concat(segments.slice(aliases[i].from.length));
                     break;
                 }
+            }
+
+            if (syntaxOnly) {
+                // Hôte et partage au minimum, puis un fichier : \\hôte\partage\fichier.ext
+                if (segments.length < 3) {
+                    reject('folder');
+                }
+                if (!/^[\s\S]+\.[^.\s]+$/.test(segments[segments.length - 1])) {
+                    reject('folder');
+                }
+                var syntaxPath = '\\\\' + segments.join('\\');
+                if (codePointLength(syntaxPath) > (config.maxLength || 1024)) {
+                    reject('too_long');
+                }
+                return {ok: true, path: syntaxPath};
             }
 
             // Racines autorisées.
@@ -369,7 +417,7 @@
             return;
         }
 
-        var result = normalize(value, config);
+        var result = checkSyntax(value, config);
         if (!result.ok) {
             var reasons = messages.reasons || {};
             setPreview(preview, 'text-danger', [
@@ -601,6 +649,7 @@
     if (typeof module === 'object' && module.exports) {
         module.exports = {
             normalize: normalize,
+            checkSyntax: checkSyntax,
             isBlank: isBlank,
             suggestedName: suggestedName,
             officeApplication: officeApplication,

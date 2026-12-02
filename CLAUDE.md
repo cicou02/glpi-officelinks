@@ -78,7 +78,7 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 
 ## Normalisation et validation
 
-Une seule logique, dans une **classe PHP pure sans dépendance à GLPI** (testable seule), qui fait foi. Le JavaScript la reproduit uniquement pour l'aperçu.
+Une seule logique, dans une **classe PHP pure sans dépendance à GLPI** (testable seule), qui fait foi. Le JavaScript la reproduit pour les tests de conformité ; l'aperçu n'en utilise que la vérification de forme (`checkSyntax()`), car **aucune racine, lettre de lecteur ni alias n'est envoyé au navigateur**.
 
 1. Supprimer les espaces et guillemets autour du chemin (la commande « Copier en tant que chemin d'accès » de l'Explorateur, Ctrl+Maj+C, ajoute des guillemets).
 2. Accepter `\\hôte\...`, `//hôte/...`, `file://hôte/...` (avec décodage des `%XX`), et les lettres de lecteur traduites via `drive_mappings`. `host_aliases` ramène un serveur cible vers l'espace de noms DFS.

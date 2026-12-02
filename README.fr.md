@@ -145,8 +145,9 @@ accepte :
 - une lettre de lecteur configurée : `I:\Info\Procédure.docx` ;
 - une URI `file://internal.example.com/DFS/...`.
 
-Pendant la saisie, une ligne d'aperçu indique le chemin qui sera enregistré
-(ou la raison d'un refus). Si le nom du document est vide, il est rempli avec
+Pendant la saisie, une ligne d'aperçu vérifie la forme du chemin (ou indique
+la raison d'un refus). Les racines autorisées, lettres de lecteur et alias ne
+sont jamais envoyés au navigateur : ils sont vérifiés à l'enregistrement. Si le nom du document est vide, il est rempli avec
 le nom du fichier sans extension. Seul le chemin UNC canonique est enregistré ;
 un champ vidé supprime le lien.
 
