@@ -4,6 +4,67 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+## [2.0.0] - 2026-12-02
+
+Version axée sur la confidentialité des chemins réseau. **Mise à jour depuis
+1.x : sauvegarder d'abord la base et `config/glpicrypt.key`** (migration non
+réversible sans sauvegarde ; voir le README, « Mise à jour de 1.x vers 2.0 »).
+
+### Sécurité
+
+- Chemins réseau **chiffrés en base** avec la clé de GLPI (`GLPIKey`,
+  `config/glpicrypt.key`) ; colonne déclarée au hook `secured_fields`
+  (rotation de clé `glpi:security:change_key`). Sans clé lisible, aucun
+  chemin n'est enregistré.
+- Migration : colonne `unc_path` en `TEXT`, chemins existants chiffrés à la
+  mise à jour. **Irréversible sans sauvegarde** de la base : une version 1.x
+  réinstallée afficherait le texte chiffré. Sauvegarder aussi
+  `config/glpicrypt.key`.
+- **Historique neutre** : un changement de chemin est historisé sans valeur
+  (« ******** »), seuls l'auteur et la date restent visibles. Les entrées
+  écrites en clair par les versions 1.x sont réécrites à la mise à jour
+  (chemins des documents et réglages du plugin).
+- **Configuration chiffrée** : racines, lecteurs et alias chiffrés dans
+  `glpi_configs` (hook `secured_configs`) ; l'historique de la configuration
+  n'affiche plus que « ******** ». Sans clé lisible, la configuration n'est
+  pas enregistrée.
+- **Aperçu sans configuration** : les racines, lettres de lecteur et alias ne
+  sont plus envoyés au navigateur. L'aperçu vérifie la forme du chemin ; les
+  racines sont vérifiées à l'enregistrement.
+- **Chemin masqué dans l'interface et le code source** : la fiche n'affiche
+  que le nom du fichier. « Ouvrir dans … » passe par `front/open.php`
+  (contrôle du droit de lecture, revalidation, redirection vers l'URI
+  Office) ; « Copier le chemin » le demande à `front/path.php` au clic.
+  Requêtes venant d'un autre site refusées (`Sec-Fetch-Site`).
+- **Champ en écriture seule** : vide à l'affichage ; saisir un chemin le
+  remplace, un champ vide le **conserve**, la case « Supprimer le chemin
+  réseau » l'efface. Via l'API : `_officelinks_remove=1` pour supprimer.
+- Message de refus sans le chemin saisi.
+- **Colonne et recherche « Chemin réseau »** (Gestion > Documents) : la
+  colonne affiche le nom du fichier (jamais le chemin) ; la recherche porte
+  sur le chemin complet, déchiffré et filtré côté serveur (« contient »,
+  « est », « n'est pas », « est vide », casse ignorée). Tri désactivé sur
+  cette colonne. La recherche ne porte que sur les documents que
+  l'utilisateur peut lire (droit de lecture des Documents et entités
+  actives) : sans ce droit, y compris depuis une recherche sur les tickets,
+  la FAQ ou les matériels, aucun chemin n'est déchiffré ni comparé, et la
+  colonne reste vide ; la requête SQL générée ne mentionne aucun document
+  d'une autre entité.
+- **Page de configuration en écriture seule** : les racines, lecteurs et
+  alias enregistrés sont affichés partiellement masqués
+  (`\\int•••\DFS\Inf•••`) et ne sont jamais envoyés en entier au
+  navigateur ; une case supprime une entrée, un champ « Ajouter » en crée.
+  Les erreurs sur une entrée existante affichent sa forme masquée. Une liste
+  modifiée entre-temps (autre administrateur, formulaire renvoyé) n'est pas
+  écrasée : chaque liste porte l'empreinte de sa valeur enregistrée, et rien
+  n'est appliqué ni recoché si elle a changé.
+
+### Supprimé
+
+- Bouton « Afficher dans l'Explorateur » et son option : le lien `file://`
+  exposait le chemin dans la page (et une redirection serveur vers `file://`
+  est bloquée par les navigateurs).
+
 ### Modifié
 
 - Recette fonctionnelle validée sur GLPI 12.0.2 (README, `docs/compat.md`).

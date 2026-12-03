@@ -23,13 +23,13 @@ Aucun binaire n'est stocké dans GLPI. Le but est d'indexer les documents, d'acc
 - `plugin_version_officelinks()` : `requirements` → glpi `min` 11.0.0, `max` 12.0.99 ; php `min` 8.2.
 - Sources de référence clonées en lecture seule, **non versionnées** (`.gitignore`) :
   - `.glpi-src/11.0.8` (tag `11.0.8`, version de production)
-  - `.glpi-src/12.0.1` (tag `12.0.1`)
+  - `.glpi-src/12.0.1` (tag `12.0.1`) et `.glpi-src/12.0.2` (instance de test)
 - **Avant d'utiliser une API du cœur** (classe, méthode, hook, macro Twig, constante), vérifier dans les DEUX arborescences qu'elle existe avec la même signature. Ne jamais se fier à la mémoire pour une API GLPI : elles ont beaucoup changé entre 10, 11 et 12. Tenir à jour `docs/compat.md` (API utilisée → fichier:ligne en 11 et en 12).
 
 Règles de compatibilité déjà identifiées :
 
 - **CSRF** : ne jamais écrire `_glpi_csrf_token`, `csrf_token()`, `fields.csrfField()` ni d'en-tête `X-Glpi-Csrf-Token` (dépréciés en 12, la protection y passe par les en-têtes `Sec-Fetch-Site`/`Origin`). Un formulaire propre au plugin se ferme avec `Html::closeForm()`, qui ajoute le jeton en 11 et ne l'ajoute plus en 12. Le champ sur la fiche Document est envoyé par le formulaire natif : rien à faire.
-- **Pas d'endpoint AJAX en v1** : toute la logique côté client est en JavaScript statique.
+- **Pages serveur (2.0)** : uniquement `front/open.php` (redirection vers l'URI Office) et `front/path.php` (chemin pour la copie), **en lecture seule**, avec droit de lecture sur le Document (`can($id, READ)`), revalidation du chemin et refus des requêtes d'un autre site (`Sec-Fetch-Site`). Pas d'autre endpoint.
 - **Éviter de sous-classer `CommonDBTM` / `CommonGLPI`** (typage des paramètres renforcé en 12). Si c'est indispensable (par exemple pour la jointure de recherche), ne surcharger aucune méthode dont la signature diffère entre 11 et 12.
 - **Base de données** : `$DB->request()`, `insert()`, `updateOrInsert()`, `delete()` avec des tableaux de critères. SQL brut uniquement pour `CREATE`/`DROP TABLE` à l'installation et la désinstallation.
 - **Ressources web** : elles vivent dans `public/` et sont appelées sans `/public` dans l'URL (`/plugins/officelinks/js/...`). Les scripts PHP de page vont dans `front/`.
@@ -56,28 +56,31 @@ README.md (anglais) README.fr.md CHANGELOG.md LICENSE (GPL-3.0-or-later) SECURIT
 
 ## Données
 
-- Table `glpi_plugin_officelinks_documents` : `id`, `documents_id` (unique, référence `glpi_documents`), `unc_path` VARCHAR(1024), `date_creation`, `date_mod`. Charset, collation et signe de clé via les helpers de `DBConnection`.
-- Configuration via `Config` (contexte `plugin:officelinks`) :
+- Table `glpi_plugin_officelinks_documents` : `id`, `documents_id` (unique, référence `glpi_documents`), `unc_path` TEXT **chiffré** (`PathCipher` → `GLPIKey`, déclaré au hook `secured_fields` ; jamais de chemin en clair en base, refus si la clé est absente), `date_creation`, `date_mod`. Charset, collation et signe de clé via les helpers de `DBConnection`.
+- Configuration via `Config` (contexte `plugin:officelinks`) ; `allowed_roots`, `drive_mappings`, `host_aliases` **chiffrés** (hook `secured_configs`, déchiffrés par `PluginConfig::loadStored()`) :
   - `allowed_roots` : liste de racines UNC autorisées ;
   - `drive_mappings` : lettre de lecteur → racine UNC (ex. `I:` → `\\internal.example.com\DFS\Informatique`) ;
   - `host_aliases` : chemin d'un serveur cible → chemin d'espace de noms DFS ;
-  - `enable_file_links` : booléen, **désactivé par défaut**.
-- On stocke **uniquement le chemin UNC canonique**. L'URI est générée à l'affichage, pour pouvoir changer les règles de génération sans migrer de données.
+  - `enable_file_links` : booléen, **ignoré depuis 2.0** (bouton « Afficher dans l'Explorateur » supprimé), conservé en base à `0`.
+- On stocke **uniquement le chemin UNC canonique, chiffré**. L'URI est générée à l'affichage, pour pouvoir changer les règles de génération sans migrer de données.
 - La désinstallation supprime la table et la configuration.
 - Aucune valeur propre à l'entreprise (nom de domaine, racines) n'est écrite en dur dans le code : tout passe par la configuration.
 
 ## Comportement sur la fiche Document
 
 - `post_item_form` : n'agit que si l'objet est une instance de `Document`. Affiche le champ texte `_officelinks_path` (le préfixe `_` garantit que la valeur n'est jamais écrite dans `glpi_documents`), un aperçu et les boutons. Réutiliser les macros de `components/form/fields_macros.html.twig`.
-- `pre_item_add` / `pre_item_update` (Document) : normaliser puis valider. En cas de chemin invalide, `$item->input = false` et message via `Session::addMessageAfterRedirect()`. Une valeur vide supprime le lien.
+- **Masquage (2.0)** : le chemin enregistré n'est **jamais** écrit dans la page (ni valeur du champ, ni `href`, ni attribut) ; seuls le nom du fichier et l'icône sont affichés. Champ en écriture seule : vide = chemin conservé, case `_officelinks_remove` = suppression. Messages de refus sans le chemin.
+- `pre_item_add` / `pre_item_update` (Document) : normaliser puis valider. En cas de chemin invalide, `$item->input = false` et message via `Session::addMessageAfterRedirect()`. Une valeur vide conserve le lien ; `_officelinks_remove` le supprime.
 - `item_add` / `item_update` : upsert. `item_purge` : suppression.
+- Historique : valeurs neutres uniquement (`HistoryValues`, `********`), jamais de chemin ni de racine en clair dans `glpi_logs`.
 - Droits : la saisie suit le droit de modification du Document ; la page de configuration exige le droit `config` en mise à jour.
-- Option de recherche via `plugin_officelinks_getAddSearchOptionsNew()` (identifiant fixe, réservé au plugin, jointure `child`) pour afficher et rechercher le chemin dans Gestion > Documents.
+- Page de configuration **en écriture seule** (2.0) : entrées existantes affichées masquées (`ConfigMask`, 3 premiers caractères de chaque dossier + `•••`), suppression par case à cocher, ajout par champ vide (`Settings::applyChanges()`), modification concurrente détectée par l'empreinte de la valeur chiffrée (`Settings::readForm()`) ; jamais de valeur complète dans la page ni dans un message d'erreur.
+- Option de recherche via `plugin_officelinks_getAddSearchOptionsNew()` (identifiant fixe, réservé au plugin, jointure `child`, `nosort`) dans Gestion > Documents : la colonne affiche le **nom du fichier** (`plugin_officelinks_giveItem`) ; la recherche déchiffre et filtre en PHP (`plugin_officelinks_addWhere`, `PathSearch`), volume modeste. **Les hooks de recherche vérifient eux-mêmes `Document::canView()` et ne déchiffrent que les documents des entités actives** (GLPI les appelle aussi pour un critère « méta » depuis d'autres objets, et l'API v1 renvoie le SQL généré).
 - JavaScript : si le nom du Document est vide, le préremplir avec le nom du fichier (sans extension) au moment de la saisie du chemin.
 
 ## Normalisation et validation
 
-Une seule logique, dans une **classe PHP pure sans dépendance à GLPI** (testable seule), qui fait foi. Le JavaScript la reproduit uniquement pour l'aperçu.
+Une seule logique, dans une **classe PHP pure sans dépendance à GLPI** (testable seule), qui fait foi. Le JavaScript la reproduit pour les tests de conformité ; l'aperçu n'en utilise que la vérification de forme (`checkSyntax()`), car **aucune racine, lettre de lecteur ni alias n'est envoyé au navigateur**.
 
 1. Supprimer les espaces et guillemets autour du chemin (la commande « Copier en tant que chemin d'accès » de l'Explorateur, Ctrl+Maj+C, ajoute des guillemets).
 2. Accepter `\\hôte\...`, `//hôte/...`, `file://hôte/...` (avec décodage des `%XX`), et les lettres de lecteur traduites via `drive_mappings`. `host_aliases` ramène un serveur cible vers l'espace de noms DFS.
@@ -107,8 +110,9 @@ ms-word:ofe|u|file://internal.example.com/DFS/Informatique/Info/Docs/Linux/Insta
 
 - Boutons :
   - « Ouvrir dans <Application> » (`ofe`) pour les types Office. **Pas de bouton « Lecture seule » (`ofv`)** : la spécification *Office URI Schemes* ne prévoit `ofv` que pour des URI http(s) ; avec `file://`, Office l'ignore et ouvre en édition (constaté sur le parc, décision du 2026-11-20) ;
-  - « Copier le chemin » (`navigator.clipboard`, chemin UNC brut) pour tous les types ;
-  - si `enable_file_links` est activé : « Afficher dans l'Explorateur » (lien `file://` **vers le fichier** : avec la stratégie Edge `IntranetFileLinksEnabled`, l'Explorateur s'ouvre sur son dossier, fichier sélectionné ; GLPI doit être en HTTPS et en zone Intranet local).
+  - « Ouvrir dans <Application> » pointe vers `front/open.php?id=N`, qui redirige vers l'URI Office (jamais d'URI dans la page) ;
+  - « Copier le chemin » (`navigator.clipboard`, chemin UNC brut obtenu de `front/path.php` au clic) pour tous les types ;
+  - **plus de bouton « Afficher dans l'Explorateur »** depuis 2.0 (le lien `file://` exposait le chemin) ; `enable_file_links` est conservé en base mais ignoré.
 - Échappement Twig par défaut. Jamais de filtre `|raw` sur une valeur issue de la saisie.
 
 ## Sécurité — non négociable

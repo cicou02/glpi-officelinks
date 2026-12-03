@@ -209,7 +209,7 @@ Source : <https://learn.microsoft.com/en-us/office/client-developer/office-uri-s
 |---|---|---|---|
 | Jointure `child` (`joinparams.jointype`) | `src/Glpi/Search/Provider/SQLProvider.php:3020-3036` | `…/SQLProvider.php:3122-3160` | `LEFT JOIN … ON glpi_documents.id = <table>.documents_id` (`getForeignKeyFieldForTable()`). La variante en sous-requête `COUNT(*)` de 12 n'est utilisée que si l'option déclare `use_join_subquery` (non utilisé). |
 | Identifiants d'options du cœur | littéraux ≤ 4000 ; `State` : 4000 + n (`src/State.php:899`) ; champs personnalisés : 45000 + n (`src/Glpi/Asset/CustomFieldDefinition.php:339`) | idem (`:898`, `:341`) | Aucun registre officiel pour les plugins (documentation développeur : « we must avoid conflict »). Plugin : **21500**, constante `DocumentPath::SEARCH_OPTION_ID`, à ne jamais changer. |
-| `Log::history($items_id, $itemtype, $changes, $itemtype_link = '', $linked_action = 0)` | `src/Log.php:231` | `src/Log.php:232` | = (hormis `affectedRows()` → `getAffectedRows()`) ; `$changes = [id_search_option, ancien, nouveau]` ; valeurs tronquées aux 255 **premiers** caractères (`mb_substr($v, 0, 255)`). Le plugin envoie déjà « … » + les 254 derniers (`DocumentPath::forHistory()`), pour garder dossier et nom du fichier. |
+| `Log::history($items_id, $itemtype, $changes, $itemtype_link = '', $linked_action = 0)` | `src/Log.php:231` | `src/Log.php:232` | = (hormis `affectedRows()` → `getAffectedRows()`) ; `$changes = [id_search_option, ancien, nouveau]` ; valeurs tronquées aux 255 **premiers** caractères (`mb_substr($v, 0, 255)`). Depuis 2.0, le plugin n'y écrit plus de chemin : valeurs neutres `HistoryValues` (`''` / `********`). |
 | Affichage de l'historique (`Log::getHistoryData()`, `linked_action = 0`) | `src/Log.php:400` | `src/Log.php:401` | = : libellé = `name` de l'option de recherche, texte « Changer <ancien> en <nouveau> » échappé. |
 | `CommonDBTM::$dohistory` | `public $dohistory` (`:104`), `true` pour Document (`src/Document.php:73`) | `public bool $dohistory` (`:108`), `true` (`src/Document.php:88`) | Historisation seulement si `dohistory` et sans `_no_history`, comme `CommonDBTM::update()`. |
 
@@ -272,3 +272,70 @@ Sources du tag `12.0.2` clonées dans `.glpi-src/12.0.2` et comparées à 12.0.1
 | `src/Session.php` | Cache du nombre d'entités, contrôle IDOR plus strict | Aucun : le plugin n'utilise ni jeton IDOR ni `canViewAllEntities()`. |
 | `src/DBmysql.php`, `DBmysqlIterator.php` | `getStatementResult()`, sous-requête des tables GLPI | Aucun : `request()`, `insert()`, `updateOrInsert()`, `delete()` inchangés. |
 | `SQLProvider.php` | `makeTextCriteria()` : paramètre optionnel `$match_empty_value` | Aucun : le plugin ne l'appelle pas directement. |
+
+## Chiffrement des chemins (2.0, étape 1)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| `GLPIKey::encrypt(string $string, ?string $key = null): string` | `src/GLPIKey.php:432` | `:439` | = (12.0.2 identique) : XChaCha20-Poly1305, nonce aléatoire (aussi en données associées), `base64(nonce . chiffré)`. **Clé illisible → renvoie `''`** : le plugin refuse alors d'enregistrer (`PathCipher`). |
+| `GLPIKey::decrypt(?string $string, ?string $key = null): ?string` | `:463` | `:470` | = ; clé illisible → renvoie la valeur reçue ; valeur altérée ou autre clé → `''` + `E_USER_WARNING`. `PathCipher::decrypt()` ramène ces cas à `null`. |
+| Clé | `config/glpicrypt.key` (`GLPIKey::__construct`, `GLPI_CONFIG_DIR`) | idem | À sauvegarder : sans elle, les chemins sont illisibles. |
+| `Hooks::SECURED_FIELDS` (`'secured_fields'`, colonnes `table.colonne`) | `src/Glpi/Plugin/Hooks.php:759`, lu par `GLPIKey::getFields()` `:284` | `:773`, `:282` | = ; `migrateFieldsInDb()` (rotation de clé `glpi:security:change_key`) rechiffre `glpi_plugin_officelinks_documents.unc_path`. Déclaré dans `plugin_init` avec le nom littéral. |
+| `Migration::__construct($ver, ?AbstractProgressIndicator $progress_indicator = null)` | `src/Migration.php:85` | `:84` | = ; sans indicateur de progression, aucun affichage. |
+| `Migration::changeField($table, $oldfield, $newfield, $type, $options = [])` + `executeMigration()` | `:508`, `:833` | `:440`, `:765` | = ; type `text` → `TEXT COLLATE … DEFAULT NULL`. `unc_path` : `VARCHAR(1024)` → `TEXT` (le texte chiffré dépasse 1024 octets pour un chemin long). |
+| `DBmysql::listFields($table, $usecache = true)` | `src/DBmysql.php:935` | `:884` | = ; type de la colonne avant migration (`$usecache = false`). |
+| `DBmysql::update($table, $params, $where, array $joins = [])` | `:1493` | `:1480` | = ; chiffrement des lignes 1.x (`DocumentPath::encryptLegacyRows()`). |
+| `DBmysqlIterator` implémente `Countable` | `src/DBmysqlIterator.php:47` | `:48` | = (`DocumentPath::exists()`). |
+
+## Historique neutre et configuration chiffrée (2.0, étape 2)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| `Hooks::SECURED_CONFIGS` (`'secured_configs'`) | `src/Glpi/Plugin/Hooks.php:766`, lu par `GLPIKey::getConfigs()` `:303` (contexte `plugin:<clé>`) | `:780`, `:301` | = ; `allowed_roots`, `drive_mappings`, `host_aliases` (littéraux dans `plugin_init`). |
+| `Config::setConfigurationValues($context, array $values = [])` | `src/Config.php:1504` : chiffre si `!empty($value) && isConfigSecured()` | `:1490` | = ; **clé illisible → valeur `''` enregistrée** : le plugin vérifie la clé avant (`PluginConfig::assertCanEncrypt()`). |
+| `Config::getConfigurationValues($context, array $names = [])` | `:1344` | `:1326` | = ; **ne déchiffre pas** (aucun `decrypt` dans `Config.php`) : `PluginConfig::loadStored()` déchiffre (`PathCipher::decryptConfigValue()`), valeur indéchiffrable → `''` (aucune racine). |
+| `Config::logConfigChange()` | `:1845` ; réglage sécurisé → `********` ; ancienne valeur « nom (contexte) valeur » | `:1790` | = ; via `Log::constructHistory()`, type `Config`, élément 1 (`Config::getLogTypeID()`). |
+| `Log::history()` : valeur JSON tableau/objet remplacée par `''` | `src/Log.php:248-271` | idem | D'où des nouvelles valeurs vides dans les lignes de configuration 1.x. Pas de comparaison ancienne/nouvelle : `******** → ********` est bien écrit. |
+| `Plugin::load($plugin_key, $withhook = false)` : autoloader puis `plugin_init_*` | `src/Plugin.php` (`registerPluginAutoloader` puis `$init_function()`) | idem | `Plugin::install()` appelle `load(..., true)` : le hook `secured_configs` est actif pendant `plugin_officelinks_install()`. |
+| Opérateur `LIKE` dans les critères | `src/DBmysqlIterator.php:91` | `:88` | = ; sélection des lignes d'historique de configuration 1.x (`LegacyHistory`). |
+
+## Masquage du chemin (2.0, étape 4)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Pare-feu des scripts de plugin (`Firewall::FALLBACK_STRATEGY_FOR_LEGACY_SCRIPTS = STRATEGY_AUTHENTICATED`) | `src/Glpi/Http/Firewall.php:91` | `:91` | = ; `front/open.php` et `front/path.php` exigent une session. |
+| `Html::redirect($dest, $http_response_code = 302): never` → `RedirectException` → `RedirectResponse` | `src/Html.php:457`, `src/Glpi/Exception/RedirectException.php:48`, `RedirectExceptionListener.php:56` | `:378`, idem | = ; aucune validation de l'URL : redirection vers `ms-word:ofe|u|file://…` possible. **Comportement des navigateurs à vérifier** (Edge/Chrome, `AutoLaunchProtocolsFromOrigins`). |
+| `Html::header_nocache()` | `src/Html.php:2090` | `:1662` | = ; `Cache-Control: no-store` sur les deux pages. |
+| `CommonDBTM::can($ID, int $right, ?array &$input = null): bool` | `src/CommonDBTM.php:2954` | `:3013` (+ `null &$reauth_needed = null`) | Appel à deux arguments compatible ; droit de lecture du Document. |
+| `Glpi\Exception\Http\AccessDeniedHttpException`, `NotFoundHttpException` | `src/Glpi/Exception/Http/` | idem | = |
+| Réponse JSON d'un script : `header('Content-Type: application/json…')` + `echo` | ex. `ajax/getDropdownValue.php:40-41` | idem | = ; modèle suivi par `front/path.php`. |
+| Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; affichage en lecture seule (valeur = capture `{% set %}` échappée). |
+| En-tête `Sec-Fetch-Site` | — | — | Navigateur : `same-origin` (clic ou `fetch` depuis GLPI), `none` (adresse saisie), `cross-site`/`same-site` refusés. Absent (client non navigateur) : accepté, la session reste exigée. |
+
+## Colonne et recherche sur les chemins chiffrés (2.0, étape 5)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Hook `addWhere` pour une table de plugin : `plugin_<clé>_addWhere($link, $nott, $itemtype, $ID, $val, $searchtype)` | `src/Glpi/Search/Provider/SQLProvider.php:1791-1806` | `:1838-1853` | = ; résultat tableau de critères (une chaîne est encapsulée dans `QueryExpression`, à éviter). Le plugin renvoie `glpi_documents.id IN (…)` après déchiffrement et filtrage en PHP (`PathSearch`). |
+| Hook `giveItem` pour une table de plugin : `plugin_<clé>_giveItem($itemtype, $orig_id, $data, $ID)` | `:6567-6583` | `:7747-7763` | = ; `$orig_id` = 21500, `$ID` = `Document_21500`, valeur brute dans `$data[$ID][0]['name']` ; **HTML renvoyé tel quel** (le plugin échappe avec `htmlescape()`) ; une chaîne vide fait afficher la valeur brute (texte chiffré), d'où `&nbsp;`. |
+| `Plugin::doOneHook($plugin_key, $hook, ...$args)` : fonction `plugin_<clé>_<hook>` de `hook.php` | `src/Plugin.php:1883` | idem | = ; uniquement si le plugin est actif. |
+| Option de recherche `'nosort' => true` | `SQLProvider.php:4113` | `:4369`, `:4740` | = ; pas de tri sur une valeur chiffrée. |
+| Types de recherche texte (`contains`, `equals`, `notequals`, `empty`) | `src/Glpi/Search/SearchOption.php:460` (`getActionsFor`) | idem | `PathSearch` reproduit `contains` (casse ignorée, ancres `^` et `$`), `equals`, `notequals` ; `empty` = documents sans ligne. |
+
+## Page de configuration en écriture seule (2.0, étape 6)
+
+| API | 11.0.8 | 12.0.1 | Remarque |
+|---|---|---|---|
+| Macro `htmlField(name, value, label, options)` | `fields_macros.html.twig:788` | `:792` | Identique ; liste masquée (capture `{% set %}` échappée). |
+| Macro `textareaField(name, value, label, options)` | `fields_macros.html.twig:220-244` | `:224-248` | Identique ; champs « Ajouter ». |
+| Macros du même template via `_self` (import automatique, Twig ≥ 2.11) | Twig `^3.27` ; utilisé par le cœur (`_self.field()` dans `fields_macros.html.twig`) | idem | Macro `entries()` de `config.html.twig`. |
+
+## Corrections de l'audit de sécurité 2.0 (F1, F2, F3)
+
+| API | 11.0.8 | 12.0.1 / 12.0.2 | Remarque |
+|---|---|---|---|
+| `CommonGLPI::canView(): bool` (droit `document` en lecture ; non surchargé par `Document`) | `src/CommonGLPI.php:212` | `:286` / `:286` | = ; garde des hooks `addWhere` et `giveItem` : GLPI les appelle aussi pour un critère ou une colonne « méta » (Document lié à un ticket, un changement, la FAQ, un matériel…) sans vérifier ce droit (`SearchEngine::getMetaItemtypeAvailable()`, `SQLProvider::constructCriteriaSQL()`). Sans droit : critère `glpi_documents.id = 0`, cellule `&nbsp;`, aucun déchiffrement. |
+| `getEntitiesRestrictCriteria($table = '', $field = '', $value = '', $is_recursive = false, $complete_request = false)` | `src/autoload/dbutils-aliases.php:706`, `src/DbUtils.php:908` | `:653`, `:919` (paramètres typés) | Appel `('glpi_documents', '', '', true)` compatible ; entités actives de la session, ancêtres si `is_recursive`. Limite le déchiffrement de la recherche aux documents visibles (`DocumentPath::visibleDecrypted()`), car la liste `glpi_documents.id IN (…)` apparaît dans le SQL renvoyé par l'API v1 (`rawdata=1` : valeurs en clair en 11, un `?` par valeur dans `sql.raw.WHERE` en 12). |
+| Alias de la table Document dans une recherche méta (`SQLProvider::getMetaTableUniqueSuffix()`) | `src/Glpi/Search/Provider/SQLProvider.php:7020-7034` | 12.0.2 `:8214` | Pas de suffixe pour Document : le critère du plugin sur `glpi_documents.id` s'applique aussi à la jointure méta (d'où le garde ci-dessus). |
+| `INNER JOIN` dans les critères de `$DB->request()` | `src/DBmysqlIterator.php` | idem | = ; `DocumentPath::scopedQuery()`, vérifié avec le vrai `DBmysqlIterator` de 11.0.8 et 12.0.2. |
+| `Config::getConfigurationValues($context, $names)` (valeur chiffrée brute) | `src/Config.php:1344` | `:1326` | = ; `PluginConfig::listVersions()` : empreinte SHA-256 de la valeur chiffrée de chaque liste (`version_<champ>` du formulaire), qui change à chaque enregistrement (nonce) et ne révèle rien. |

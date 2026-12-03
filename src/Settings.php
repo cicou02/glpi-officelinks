@@ -296,6 +296,132 @@ final class Settings
     }
 
     /**
+     * Entrées affichées sur la page de configuration, par champ, dans l'ordre
+     * de toFormText() (une entrée par ligne). Les index servent à désigner
+     * les entrées à supprimer.
+     *
+     * @return array{allowed_roots: list<string>, drive_mappings: list<string>, host_aliases: list<string>}
+     */
+    public function entries(): array
+    {
+        $entries = [];
+        foreach ($this->toFormText() as $field => $text) {
+            $entries[$field] = $text === '' ? [] : explode("\n", $text);
+        }
+        return $entries;
+    }
+
+    /**
+     * Applique les changements de la page de configuration en écriture seule
+     * (2.0) : suppression d'entrées existantes (par index) et ajout de
+     * nouvelles lignes. Le résultat est validé comme un formulaire complet
+     * (Settings::fromForm()).
+     *
+     * Dans les erreurs, une entrée existante est signalée par
+     * « existing » => true, son numéro dans la liste et sa valeur MASQUÉE
+     * (ConfigMask) ; une ligne ajoutée garde la valeur saisie et son numéro
+     * de ligne dans le champ d'ajout.
+     *
+     * @param array<string, list<int>> $remove Index à supprimer, par champ.
+     * @param array<string, string>    $add    Lignes à ajouter, par champ.
+     *
+     * @return array{settings: self, errors: list<array{field: string, line: int, value: string, reason: string, existing: bool}>}
+     */
+    public function applyChanges(array $remove, array $add): array
+    {
+        $texts  = [];
+        $counts = [];
+        foreach ($this->entries() as $field => $entries) {
+            $removed = array_flip(array_map('intval', $remove[$field] ?? []));
+            $kept    = [];
+            foreach ($entries as $index => $entry) {
+                if (!isset($removed[$index])) {
+                    $kept[] = $entry;
+                }
+            }
+            $counts[$field] = count($kept);
+            $added          = str_replace(["\r\n", "\r"], "\n", $add[$field] ?? '');
+            $texts[$field]  = implode("\n", $kept) . ($kept !== [] ? "\n" : '') . $added;
+        }
+
+        $result = self::fromForm(
+            $texts[self::FIELD_ALLOWED_ROOTS],
+            $texts[self::FIELD_DRIVE_MAPPINGS],
+            $texts[self::FIELD_HOST_ALIASES],
+            $this->enableFileLinks
+        );
+
+        $errors = [];
+        foreach ($result['errors'] as $error) {
+            $existing = $error['line'] <= $counts[$error['field']];
+            $errors[] = [
+                'field'    => $error['field'],
+                'line'     => $existing ? $error['line'] : $error['line'] - $counts[$error['field']],
+                'value'    => $existing ? ConfigMask::maskEntry($error['value']) : $error['value'],
+                'reason'   => $error['reason'],
+                'existing' => $existing,
+            ];
+        }
+
+        return ['settings' => $result['settings'], 'errors' => $errors];
+    }
+
+    /**
+     * Empreinte de version d'une liste, calculée sur sa valeur BRUTE stockée
+     * (chiffrée) dans glpi_configs. Elle change à chaque enregistrement (nonce
+     * aléatoire) et ne révèle rien du contenu.
+     */
+    public static function listVersion(?string $raw): string
+    {
+        return hash('sha256', (string) $raw);
+    }
+
+    /**
+     * Lecture du formulaire de la page de configuration en écriture seule.
+     *
+     * Les entrées à supprimer sont désignées par leur index dans la liste
+     * AFFICHÉE ; chaque liste porte l'empreinte de sa version (version_<champ>,
+     * voir listVersion()). Si une liste a changé entre l'affichage et l'envoi
+     * (autre administrateur, formulaire renvoyé), rien n'est appliqué et
+     * aucune case n'est recochée (audit 2.0, F3 : comparer seulement le nombre
+     * d'entrées laissait supprimer une autre entrée que celle cochée).
+     *
+     * @param array<string, list<string>> $entries  Entrées actuelles, par champ (entries()).
+     * @param array<string, string>       $versions Empreintes actuelles, par champ.
+     * @param array<mixed>                $post     Données envoyées ($_POST).
+     *
+     * @return array{remove: array<string, list<int>>, add: array<string, string>, stale: bool}
+     */
+    public static function readForm(array $entries, array $versions, array $post): array
+    {
+        $remove = [];
+        $add    = [];
+        $stale  = false;
+        foreach ($entries as $field => $list) {
+            $remove[$field] = [];
+            $raw_remove     = $post['remove_' . $field] ?? [];
+            foreach (is_array($raw_remove) ? $raw_remove : [] as $index) {
+                if (is_string($index) && ctype_digit($index) && (int) $index < count($list)) {
+                    $remove[$field][] = (int) $index;
+                }
+            }
+            $add[$field] = is_string($post['add_' . $field] ?? null) ? $post['add_' . $field] : '';
+
+            $sent = $post['version_' . $field] ?? null;
+            if (!is_string($sent) || !hash_equals($versions[$field] ?? '', $sent)) {
+                $stale = true;
+            }
+        }
+
+        if ($stale) {
+            // Les index ne désignent plus les mêmes entrées : ne rien recocher.
+            $remove = array_fill_keys(array_keys($entries), []);
+        }
+
+        return ['remove' => $remove, 'add' => $add, 'stale' => $stale];
+    }
+
+    /**
      * Normaliseur construit à partir de ces réglages.
      */
     public function createNormalizer(): PathNormalizer

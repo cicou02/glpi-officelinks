@@ -50,58 +50,28 @@
             </div>
         {% endif %}
 
-        {% if form.allowed_roots is empty %}
+        {% if masked.allowed_roots is empty %}
             <div class="alert alert-warning" role="alert">
                 {{ __('No allowed root is configured: network paths cannot be saved on documents.', 'officelinks') }}
             </div>
         {% endif %}
 
+        <p class="text-muted">
+            {{ __('Saved entries are partly hidden and cannot be edited: tick an entry to remove it, and enter new entries in the field below it.', 'officelinks') }}
+        </p>
+
         <div class="row">
-            {% set roots_help %}
-                <div class="form-text">
-                    {{ __('One UNC root per line. Only files located under one of these roots can be linked to a document. Matching is case-insensitive and done folder by folder.', 'officelinks') }}
-                    <br><code>\\internal.example.com\DFS\Informatique</code>
-                </div>
-            {% endset %}
-            {{ fields.textareaField('allowed_roots', form.allowed_roots, __('Allowed roots', 'officelinks'), {
-                'full_width': true,
-                'rows': 4,
-                'add_field_html': roots_help,
-            }) }}
+            {{ _self.entries('allowed_roots', __('Allowed roots', 'officelinks'), masked.allowed_roots, versions.allowed_roots, remove.allowed_roots, add.allowed_roots,
+                __('One UNC root per line. Only files located under one of these roots can be linked to a document. Matching is case-insensitive and done folder by folder.', 'officelinks'),
+                '\\\\internal.example.com\\DFS\\Informatique') }}
 
-            {% set drives_help %}
-                <div class="form-text">
-                    {{ __('One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path.', 'officelinks') }}
-                    <br><code>I: = \\internal.example.com\DFS\Informatique</code>
-                </div>
-            {% endset %}
-            {{ fields.textareaField('drive_mappings', form.drive_mappings, __('Drive letter mappings', 'officelinks'), {
-                'full_width': true,
-                'rows': 4,
-                'add_field_html': drives_help,
-            }) }}
+            {{ _self.entries('drive_mappings', __('Drive letter mappings', 'officelinks'), masked.drive_mappings, versions.drive_mappings, remove.drive_mappings, add.drive_mappings,
+                __('One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path.', 'officelinks'),
+                'I: = \\\\internal.example.com\\DFS\\Informatique') }}
 
-            {% set aliases_help %}
-                <div class="form-text">
-                    {{ __('One alias per line: target server path = DFS namespace path. Paths entered with the target server are rewritten to the DFS namespace.', 'officelinks') }}
-                    <br><code>\\srv-files01\Informatique$ = \\internal.example.com\DFS\Informatique</code>
-                </div>
-            {% endset %}
-            {{ fields.textareaField('host_aliases', form.host_aliases, __('Host aliases', 'officelinks'), {
-                'full_width': true,
-                'rows': 4,
-                'add_field_html': aliases_help,
-            }) }}
-
-            {% set file_links_help %}
-                <div class="form-text">
-                    {{ __('Displays a "Show in File Explorer" button on documents, which opens the folder containing the file with the file selected (file:// link). Disabled by default: it requires the Microsoft Edge policy IntranetFileLinksEnabled on workstations, GLPI served over HTTPS, and GLPI and the file share in the Local intranet zone.', 'officelinks') }}
-                </div>
-            {% endset %}
-            {{ fields.checkboxField('enable_file_links', file_links, __('Show the "Show in File Explorer" button', 'officelinks'), {
-                'full_width': true,
-                'add_field_html': file_links_help,
-            }) }}
+            {{ _self.entries('host_aliases', __('Host aliases', 'officelinks'), masked.host_aliases, versions.host_aliases, remove.host_aliases, add.host_aliases,
+                __('One alias per line: target server path = DFS namespace path. Paths entered with the target server are rewritten to the DFS namespace.', 'officelinks'),
+                '\\\\srv-files01\\Informatique$ = \\\\internal.example.com\\DFS\\Informatique') }}
         </div>
     </div>
 
@@ -112,3 +82,46 @@
         </button>
     </div>
 </div>
+
+{#
+ # Liste masquée d'un réglage (cases « Supprimer ») et champ d'ajout.
+ # version_<champ> (empreinte de la valeur chiffrée stockée) permet au serveur
+ # de détecter une liste modifiée entre-temps (audit 2.0, F3).
+ #}
+{% macro entries(name, label, masked_entries, version, removed, added, help, example) %}
+    {% import 'components/form/fields_macros.html.twig' as fields %}
+
+    {% set list %}
+        <input type="hidden" name="version_{{ name }}" value="{{ version }}">
+        {% if masked_entries is empty %}
+            <span class="text-muted">{{ __('None', 'officelinks') }}</span>
+        {% else %}
+            <ul class="list-unstyled mb-0">
+                {% for entry in masked_entries %}
+                    <li class="form-check">
+                        <input class="form-check-input" type="checkbox" value="{{ loop.index0 }}"
+                               id="remove_{{ name }}_{{ loop.index0 }}" name="remove_{{ name }}[]"
+                               {{ loop.index0 in removed ? 'checked' : '' }}>
+                        <label class="form-check-label" for="remove_{{ name }}_{{ loop.index0 }}">
+                            <code>{{ entry }}</code>
+                            <span class="text-muted small ms-1">{{ __('remove', 'officelinks') }}</span>
+                        </label>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endset %}
+    {{ fields.htmlField('list_' ~ name, list, label, {'full_width': true}) }}
+
+    {% set add_help %}
+        <div class="form-text">
+            {{ help }}
+            <br><code>{{ example }}</code>
+        </div>
+    {% endset %}
+    {{ fields.textareaField('add_' ~ name, added, __('Add: %s', 'officelinks')|format(label), {
+        'full_width': true,
+        'rows': 2,
+        'add_field_html': add_help,
+    }) }}
+{% endmacro %}

@@ -13,6 +13,7 @@
 
 use Glpi\Application\View\TemplateRenderer;
 use Glpi\Exception\Http\NotFoundHttpException;
+use GlpiPlugin\Officelinks\ConfigMask;
 use GlpiPlugin\Officelinks\PluginConfig;
 use GlpiPlugin\Officelinks\Settings;
 
@@ -28,32 +29,49 @@ Session::checkRight('config', UPDATE);
 $form_url = $CFG_GLPI['root_doc'] . '/plugins/officelinks/front/config.form.php';
 $errors   = [];
 
+// Page en écriture seule (2.0) : les valeurs complètes ne sont jamais
+// envoyées au navigateur ; les entrées existantes sont affichées masquées
+// (ConfigMask), supprimées par case à cocher, et de nouvelles lignes
+// s'ajoutent dans des champs vides.
+$current  = PluginConfig::load();
+$entries  = $current->entries();
+$versions = PluginConfig::listVersions();
+$fields   = [Settings::FIELD_ALLOWED_ROOTS, Settings::FIELD_DRIVE_MAPPINGS, Settings::FIELD_HOST_ALIASES];
+$remove   = array_fill_keys($fields, []);
+$add      = array_fill_keys($fields, '');
+
 if (isset($_POST['update'])) {
-    $roots_text   = is_string($_POST['allowed_roots'] ?? null) ? $_POST['allowed_roots'] : '';
-    $drives_text  = is_string($_POST['drive_mappings'] ?? null) ? $_POST['drive_mappings'] : '';
-    $aliases_text = is_string($_POST['host_aliases'] ?? null) ? $_POST['host_aliases'] : '';
-    $file_links   = ($_POST['enable_file_links'] ?? '0') === '1';
+    // Les index désignent la liste affichée, identifiée par l'empreinte de sa
+    // version : si elle a changé entre-temps (autre administrateur, formulaire
+    // renvoyé), on n'applique rien et on ne recoche rien.
+    $form   = Settings::readForm($entries, $versions, $_POST);
+    $remove = $form['remove'];
+    $add    = $form['add'];
 
-    $result = Settings::fromForm($roots_text, $drives_text, $aliases_text, $file_links);
+    if ($form['stale']) {
+        $errors[] = __('The configuration was changed in the meantime. Reload the page and try again.', 'officelinks');
+    } else {
+        $result = $current->applyChanges($remove, $add);
+        $errors = array_map([PluginConfig::class, 'formErrorMessage'], $result['errors']);
 
-    if ($result['errors'] === []) {
-        PluginConfig::save($result['settings']);
-        // Les messages après redirection sont affichés sans échappement.
-        Session::addMessageAfterRedirect(__s('Configuration saved.', 'officelinks'), false, INFO);
-        Html::redirect($form_url);
+        if ($errors === []) {
+            try {
+                PluginConfig::save($result['settings']);
+                // Les messages après redirection sont affichés sans échappement.
+                Session::addMessageAfterRedirect(__s('Configuration saved.', 'officelinks'), false, INFO);
+                Html::redirect($form_url);
+            } catch (RuntimeException) {
+                // Clé de chiffrement indisponible : rien n'est enregistré.
+                $errors[] = __('The GLPI encryption key is unavailable: the configuration cannot be saved encrypted.', 'officelinks');
+            }
+        }
     }
+}
 
-    // Rien n'est enregistré : on réaffiche la saisie avec les erreurs.
-    $errors = array_map([PluginConfig::class, 'formErrorMessage'], $result['errors']);
-    $form   = [
-        Settings::FIELD_ALLOWED_ROOTS  => $roots_text,
-        Settings::FIELD_DRIVE_MAPPINGS => $drives_text,
-        Settings::FIELD_HOST_ALIASES   => $aliases_text,
-    ];
-} else {
-    $settings   = PluginConfig::load();
-    $form       = $settings->toFormText();
-    $file_links = $settings->enableFileLinks;
+// Liste masquée (jamais les valeurs complètes).
+$masked = [];
+foreach ($fields as $field) {
+    $masked[$field] = array_map([ConfigMask::class, 'maskEntry'], $entries[$field]);
 }
 
 // Entrées stockées invalides (écrites hors de cette page) : ignorées par le
@@ -72,8 +90,10 @@ Html::header(__('OfficeLinks', 'officelinks'), '', 'config', 'plugin');
 
 echo '<form method="post" action="' . htmlescape($form_url) . '">';
 TemplateRenderer::getInstance()->display('@officelinks/config.html.twig', [
-    'form'       => $form,
-    'file_links' => $file_links,
+    'masked'     => $masked,
+    'versions'   => $versions,
+    'remove'     => $remove,
+    'add'        => $add,
     'errors'     => $errors,
     'ignored'    => $ignored,
     // Vérification d'une nouvelle version, faite par le navigateur de
