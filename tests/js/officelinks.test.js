@@ -75,6 +75,13 @@ test('suggestedName : nom du fichier sans extension', () => {
     assert.equal(officelinks.suggestedName('   '), '');
 });
 
+test('isOfficeLaunchable (miroir de LinkBuilder::isOfficeLaunchable)', () => {
+    assert.equal(officelinks.isOfficeLaunchable('\\\\h\\s\\R&D #1\\50% a.docx'), true);
+    assert.equal(officelinks.isOfficeLaunchable('\\\\h\\s\\l’attribut.docx'), false);
+    assert.equal(officelinks.isOfficeLaunchable('\\\\h\\Équipe\\a.docx'), false);
+    assert.equal(officelinks.isOfficeLaunchable('\\\\h\\s\\a\u00A0b.docx'), false);
+});
+
 test('officeApplication', () => {
     const types = {
         word: {application: 'Word', extensions: ['docx']},

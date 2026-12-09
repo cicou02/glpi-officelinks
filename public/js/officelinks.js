@@ -325,6 +325,14 @@
         }
     }
 
+    /**
+     * Vrai si Office peut recevoir ce chemin par un lien (miroir de
+     * LinkBuilder::isOfficeLaunchable() : aucun caractère non ASCII).
+     */
+    function isOfficeLaunchable(path) {
+        return !/[^\u0000-\u007F]/.test(path);
+    }
+
     /** Application Office associée au chemin, ou null. */
     function officeApplication(path, officeTypes) {
         var name = fileName(path);
@@ -432,8 +440,11 @@
 
         var parts = [{text: (messages.valid || '') + ' '}, {code: result.path}];
         var application = officeApplication(result.path, config.officeTypes);
-        if (application !== null && messages.office) {
-            parts.push({text: ' ' + messages.office.replace('%s', application)});
+        if (application !== null) {
+            var message = isOfficeLaunchable(result.path) ? messages.office : messages.notLaunchable;
+            if (message) {
+                parts.push({text: ' ' + message.replace('%s', application)});
+            }
         }
         setPreview(preview, 'text-success', parts);
     }
@@ -718,6 +729,7 @@
             isBlank: isBlank,
             suggestedName: suggestedName,
             officeApplication: officeApplication,
+            isOfficeLaunchable: isOfficeLaunchable,
             compareVersions: compareVersions,
             formatMessage: formatMessage,
         };

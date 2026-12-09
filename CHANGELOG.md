@@ -4,6 +4,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+## [2.0.1] - 2026-12-09
+
+### Corrigé
+
+- **Chemins avec accents ou caractères spéciaux** (`é`, `’`, `ç`, espace
+  insécable…), dans un dossier ou dans le nom du fichier : « Ouvrir dans
+  Word » (et Excel, PowerPoint, Visio) aboutissait à « fichier introuvable ».
+  Le navigateur encode ces caractères avant de passer le lien à Office, qui
+  ne sait pas les décoder ; aucun autre encodage ne fonctionne (testé sur le
+  parc : UTF-8, Windows-1252, `%uXXXX`, double encodage, `file:////`, chemin
+  UNC brut). Pour ces chemins, le bouton est remplacé par un message
+  invitant à copier le chemin et à l'ouvrir depuis l'application ; l'aperçu
+  le signale dès la saisie. « Copier le chemin » fonctionne pour tous les
+  chemins.
+
 ## [2.0.0] - 2026-12-02
 
 Version axée sur la confidentialité des chemins réseau. **Mise à jour depuis

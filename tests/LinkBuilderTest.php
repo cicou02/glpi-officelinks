@@ -82,9 +82,45 @@ final class LinkBuilderTest extends TestCase
     public function testSegmentsAreEncodedOneByOne(): void
     {
         $this->assertSame(
-            'ms-word:ofe|u|file://h/DFS/R%26D%20%231/50%25%20%C3%A9t%C3%A9.docx',
-            LinkBuilder::officeUri('\\\\h\\DFS\\R&D #1\\50% été.docx')
+            'ms-word:ofe|u|file://h/DFS/R%26D%20%231/50%25%20ete%27s.docx',
+            LinkBuilder::officeUri('\\\\h\\DFS\\R&D #1\\50% ete\'s.docx')
         );
+    }
+
+    /**
+     * Office ne décode pas les caractères non ASCII encodés par le navigateur
+     * (constaté sur le parc, 2026-12-09) : pas de lien d'ouverture, quelle
+     * que soit la position du caractère.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function nonAsciiProvider(): iterable
+    {
+        yield 'apostrophe typographique' => ['\\\\h\\DFS\\Restriction de l’attribut.docx'];
+        yield 'accent dans le nom' => ['\\\\h\\DFS\\Résumé.xlsx'];
+        yield 'accent dans un dossier' => ['\\\\h\\DFS\\Équipe\\plan.pptx'];
+        yield 'accent dans le partage' => ['\\\\h\\Données\\a.vsdx'];
+        yield 'espace insécable' => ["\\\\h\\DFS\\a\u{00A0}b.docx"];
+    }
+
+    #[DataProvider('nonAsciiProvider')]
+    public function testNonAsciiPathHasNoOfficeLink(string $path): void
+    {
+        $this->assertFalse(LinkBuilder::isOfficeLaunchable($path));
+        $this->assertNull(LinkBuilder::officeUri($path));
+        // Le type reste reconnu (icône, nom de l'application dans le message).
+        $this->assertNotNull(LinkBuilder::officeType($path));
+    }
+
+    public function testAsciiPathIsLaunchable(): void
+    {
+        $this->assertTrue(LinkBuilder::isOfficeLaunchable('\\\\h\\DFS\\R&D #1\\50% (v2) ~$x.docx'));
+    }
+
+    public function testFileUriStillEncodesUtf8(): void
+    {
+        // toFileUri() reste utilisé pour l'encodage ; seul le lien Office est retiré.
+        $this->assertSame('file://h/DFS/50%25%20%C3%A9t%C3%A9.pdf', LinkBuilder::explorerUri('\\\\h\\DFS\\50% été.pdf'));
     }
 
     public function testExplorerUriTargetsTheFile(): void

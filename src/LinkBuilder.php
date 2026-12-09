@@ -86,15 +86,34 @@ final class LinkBuilder
     }
 
     /**
+     * Vrai si Office peut recevoir ce chemin par un lien ms-word: & co.
+     *
+     * Limite constatée sur le parc (Edge, Microsoft 365, 2026-12-09) : le
+     * navigateur encode tout caractère non ASCII en UTF-8 (%E2%80%99 pour
+     * « ’ ») avant de passer le lien à Office, et Office ne décode que les
+     * séquences ASCII (%20…). Aucune forme ne fonctionne (UTF-8, Windows-1252,
+     * %uXXXX, double encodage, file:////, chemin UNC brut) : un chemin qui
+     * contient un caractère non ASCII, dans un dossier ou dans le nom, n'est
+     * pas ouvert par Office. On ne propose alors que « Copier le chemin ».
+     *
+     * @param string $canonical Chemin renvoyé par PathNormalizer::normalize().
+     */
+    public static function isOfficeLaunchable(string $canonical): bool
+    {
+        return preg_match('/[^\x00-\x7F]/', $canonical) !== 1;
+    }
+
+    /**
      * URI Office d'ouverture en édition (ms-word:ofe|u|file://...), ou null
-     * pour un type non Office.
+     * pour un type non Office ou un chemin qu'Office ne peut pas recevoir
+     * (voir isOfficeLaunchable()).
      *
      * @param string $canonical Chemin renvoyé par PathNormalizer::normalize().
      */
     public static function officeUri(string $canonical): ?string
     {
         $type = self::officeType($canonical);
-        if ($type === null) {
+        if ($type === null || !self::isOfficeLaunchable($canonical)) {
             return null;
         }
         return $type['scheme'] . ':' . self::MODE_EDIT . '|u|' . PathNormalizer::toFileUri($canonical);

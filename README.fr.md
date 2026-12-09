@@ -316,6 +316,14 @@ Valeur (JSON, sur une ligne dans la GPO) :
   l'ignore et ouvre en édition. Le bouton n'est donc pas proposé.
 - **Longueur des chemins** : Office n'ouvre pas les chemins de plus de 256
   caractères (216 pour Excel), même si le plugin en accepte jusqu'à 1024.
+- **Accents et caractères spéciaux** : un chemin qui contient un caractère
+  non ASCII (`é`, `’`, `ç`, espace insécable…), dans un dossier ou dans le
+  nom du fichier, ne peut pas être ouvert par un lien. Le navigateur encode
+  ces caractères avant de passer le lien à Office, qui ne les décode pas.
+  Pour ces chemins, le bouton « Ouvrir dans … » est remplacé par un message :
+  utiliser **Copier le chemin**, puis *Fichier > Ouvrir* dans l'application.
+  Préférer des noms sans accents (`'` plutôt que `’`) pour les documents
+  ouverts souvent.
 - **Historique** : la valeur d'un chemin n'est jamais enregistrée
   (`********`), seulement qui l'a modifié et quand.
 - **Recherche** : les chemins sont déchiffrés sur le serveur à chaque
@@ -335,6 +343,7 @@ Valeur (JSON, sur une ligne dans la GPO) :
 |---|---|
 | Après une mise à jour, rien n'a changé à l'écran | Version inchangée (pas de bouton « Mettre à jour ») : `php bin/console cache:clear`, puis Ctrl+F5. |
 | Edge demande à chaque fois s'il faut ouvrir Word | `AutoLaunchProtocolsFromOrigins` absente, ou origine différente de l'adresse réelle de GLPI (schéma, port, chemin). Vérifier `edge://policy`. |
+| Word : « Nous sommes désolés, mais … %E2%80%99 … est introuvable » (ou `%C3%A9`…) | Chemin avec accents ou caractères spéciaux ouvert avec la version 2.0.0 ou antérieure : mettre à jour en 2.0.1 (le bouton est remplacé par un message ; utiliser « Copier le chemin »). |
 | « Ouvrir dans … » affiche une page « accès refusé » | Pas de droit de lecture sur le document, racine du chemin retirée de la configuration, ou lien ouvert depuis un autre site. |
 | « Copier le chemin » affiche « Impossible de copier le chemin. » | Session expirée (recharger la page), pas de droit de lecture sur le document, ou accès au presse-papiers refusé par le navigateur (GLPI servi en http). |
 | « Chemin réseau non enregistré : la clé de chiffrement de GLPI est indisponible » | `config/glpicrypt.key` absente ou illisible par le serveur web ; GLPI signale le même problème sur ses propres pages. |

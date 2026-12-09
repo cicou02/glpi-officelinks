@@ -104,12 +104,15 @@ final class DocumentHooks
         $front = $CFG_GLPI['root_doc'] . '/plugins/officelinks/front/';
 
         $links = [
-            'file_name'   => LinkBuilder::fileName($path),
-            'error'       => null,
-            'application' => null,
-            'icon'        => 'ti-file',
-            'open_url'    => null,
-            'copy_url'    => $front . 'path.php?id=' . $id,
+            'file_name'      => LinkBuilder::fileName($path),
+            'error'          => null,
+            'application'    => null,
+            'icon'           => 'ti-file',
+            'open_url'       => null,
+            // Type Office mais chemin non ASCII : ouverture directe impossible
+            // (LinkBuilder::isOfficeLaunchable()).
+            'not_launchable' => false,
+            'copy_url'       => $front . 'path.php?id=' . $id,
         ];
 
         try {
@@ -123,7 +126,11 @@ final class DocumentHooks
         if ($type !== null) {
             $links['application'] = $type['application'];
             $links['icon']        = $type['icon'];
-            $links['open_url']    = $front . 'open.php?id=' . $id;
+            if (LinkBuilder::isOfficeLaunchable($canonical)) {
+                $links['open_url'] = $front . 'open.php?id=' . $id;
+            } else {
+                $links['not_launchable'] = true;
+            }
         }
         return $links;
     }
@@ -161,11 +168,12 @@ final class DocumentHooks
             'maxLength'   => PathNormalizer::MAX_LENGTH,
             'officeTypes' => LinkBuilder::officeExtensions(),
             'messages'    => [
-                'valid'      => __('Valid format (the allowed roots are checked when saving):', 'officelinks'),
-                'invalid'    => __('This path will be rejected:', 'officelinks'),
-                'removal'    => __('The network path will be removed when the document is saved.', 'officelinks'),
-                'office'     => __('Opens with %s.', 'officelinks'),
-                'reasons'    => $reasons,
+                'valid'         => __('Valid format (the allowed roots are checked when saving):', 'officelinks'),
+                'invalid'       => __('This path will be rejected:', 'officelinks'),
+                'removal'       => __('The network path will be removed when the document is saved.', 'officelinks'),
+                'office'        => __('Opens with %s.', 'officelinks'),
+                'notLaunchable' => __('Contains accented or special characters: %s cannot open it from GLPI, only "Copy path" will be available.', 'officelinks'),
+                'reasons'       => $reasons,
             ],
         ];
     }

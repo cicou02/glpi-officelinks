@@ -111,6 +111,7 @@ ms-word:ofe|u|file://internal.example.com/DFS/Informatique/Info/Docs/Linux/Insta
 - Boutons :
   - « Ouvrir dans <Application> » (`ofe`) pour les types Office. **Pas de bouton « Lecture seule » (`ofv`)** : la spécification *Office URI Schemes* ne prévoit `ofv` que pour des URI http(s) ; avec `file://`, Office l'ignore et ouvre en édition (constaté sur le parc, décision du 2026-11-20) ;
   - « Ouvrir dans <Application> » pointe vers `front/open.php?id=N`, qui redirige vers l'URI Office (jamais d'URI dans la page) ;
+  - **pas de bouton « Ouvrir » si le chemin contient un caractère non ASCII** (`LinkBuilder::isOfficeLaunchable()`, 2.0.1) : le navigateur encode ces caractères en UTF-8 et Office ne décode que les séquences ASCII ; aucune autre forme ne fonctionne (UTF-8, Windows-1252, `%uXXXX`, double encodage, `file:////`, UNC brut : testé sur le parc le 2026-12-09). Message à la place, « Copier le chemin » conservé ;
   - « Copier le chemin » (`navigator.clipboard`, chemin UNC brut obtenu de `front/path.php` au clic) pour tous les types ;
   - **plus de bouton « Afficher dans l'Explorateur »** depuis 2.0 (le lien `file://` exposait le chemin) ; `enable_file_links` est conservé en base mais ignoré.
 - Échappement Twig par défaut. Jamais de filtre `|raw` sur une valeur issue de la saisie.
