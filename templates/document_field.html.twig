@@ -30,6 +30,12 @@
             </div>
         {% endif %}
 
+        {% if links.not_launchable %}
+            <div class="alert alert-info officelinks-alert mt-2 mb-0" role="status">
+                {{ __('The path contains accented or special characters: %1$s cannot open it from a web link. Click "Copy path", then paste it in %1$s (File > Open).', 'officelinks')|format(links.application) }}
+            </div>
+        {% endif %}
+
         <div class="officelinks-actions mt-2" role="group" aria-label="{{ __('Network path actions', 'officelinks') }}">
             {% if links.open_url is not null %}
                 <a class="btn btn-sm btn-primary" href="{{ links.open_url }}" rel="noreferrer">

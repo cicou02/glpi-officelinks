@@ -295,6 +295,13 @@ Value (JSON, on a single line in the policy):
   it and opens the file for editing. The button is therefore not offered.
 - **Path length**: Office does not open paths longer than 256 characters (216
   for Excel), although the plugin accepts up to 1024.
+- **Accented or special characters**: a path that contains a non-ASCII
+  character (`é`, `’`, `ç`, non-breaking space…), in a folder or in the file
+  name, cannot be opened from a link. The browser encodes these characters
+  before handing the link to Office, which does not decode them. For such
+  paths the "Open in …" button is replaced by a message: use **Copy path**,
+  then *File > Open* in the application. Prefer plain ASCII names (`'`
+  rather than `’`) for documents opened often.
 - **History**: the value of a path is never recorded (`********`), only who
   changed it and when.
 - **Search**: paths are decrypted on the server for every search on this
@@ -312,6 +319,7 @@ Value (JSON, on a single line in the policy):
 |---|---|
 | Nothing changed on screen after an update | Unchanged version (no "Upgrade" button): `php bin/console cache:clear`, then Ctrl+F5. |
 | Edge asks every time whether to open Word | `AutoLaunchProtocolsFromOrigins` missing, or origin different from the actual GLPI address (scheme, port, path). Check `edge://policy`. |
+| Word: "Sorry, we couldn't find … %E2%80%99 …" (or `%C3%A9`…) | Path with accented or special characters opened with version 2.0.0 or earlier: update to 2.0.1 (the button is replaced by a message, use "Copy path"). |
 | "Open in …" shows an "access denied" page | No read right on the document, the path's root was removed from the configuration, or the link was opened from another site. |
 | "Copy path" shows "Unable to copy the path." | Session expired (reload the page), no read right on the document, or the browser refused clipboard access (GLPI served over http). |
 | "Network path not saved: the GLPI encryption key is unavailable" | `config/glpicrypt.key` missing or unreadable by the web server; GLPI shows the same problem on its own pages. |

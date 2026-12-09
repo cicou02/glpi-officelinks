@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/DocumentHooks.php:411
+#: src/DocumentHooks.php:419
 msgid "\"..\" is not allowed in the path"
 msgstr "« .. » est interdit dans le chemin"
 
@@ -23,7 +23,7 @@ msgstr "%1$s, ligne ajoutée %2$d : %3$s (%4$s)"
 msgid "%1$s, existing entry %2$d: %3$s (%4$s)"
 msgstr "%1$s, entrée existante %2$d : %3$s (%4$s)"
 
-#: templates/document_field.html.twig:62
+#: templates/document_field.html.twig:68
 msgid "A network path is saved (hidden). Enter a new path to replace it; leave the field empty to keep it."
 msgstr "Un chemin réseau est enregistré (masqué). Saisissez un nouveau chemin pour le remplacer ; laissez le champ vide pour le conserver."
 
@@ -39,7 +39,11 @@ msgstr "Racines autorisées"
 msgid "Configuration saved."
 msgstr "Configuration enregistrée."
 
-#: templates/document_field.html.twig:46
+#: src/DocumentHooks.php:175
+msgid "Contains accented or special characters: %s cannot open it from GLPI, only \"Copy path\" will be available."
+msgstr "Contient des accents ou des caractères spéciaux : %s ne pourra pas l'ouvrir depuis GLPI, seul « Copier le chemin » sera disponible."
+
+#: templates/document_field.html.twig:52
 msgid "Copy path"
 msgstr "Copier le chemin"
 
@@ -55,23 +59,23 @@ msgstr "Alias d'hôtes"
 msgid "Installed version: %s"
 msgstr "Version installée : %s"
 
-#: hook.php:154 templates/document_field.html.twig:92 templates/document_field.html.twig:99
+#: hook.php:154 templates/document_field.html.twig:98 templates/document_field.html.twig:105
 msgid "Network path"
 msgstr "Chemin réseau"
 
-#: templates/document_field.html.twig:33
+#: templates/document_field.html.twig:39
 msgid "Network path actions"
 msgstr "Actions sur le chemin réseau"
 
-#: src/DocumentHooks.php:392
+#: src/DocumentHooks.php:400
 msgid "Network path not saved: the GLPI encryption key is unavailable. Contact your administrator."
 msgstr "Chemin réseau non enregistré : la clé de chiffrement de GLPI est indisponible. Contactez votre administrateur."
 
-#: src/DocumentHooks.php:380
+#: src/DocumentHooks.php:388
 msgid "Network path rejected: %s"
 msgstr "Chemin réseau refusé : %s"
 
-#: templates/document_field.html.twig:84
+#: templates/document_field.html.twig:90
 msgid "Network path saved (hidden)"
 msgstr "Chemin réseau enregistré (masqué)"
 
@@ -111,19 +115,19 @@ msgstr "Un alias par ligne : chemin du serveur cible = chemin de l'espace de nom
 msgid "One mapping per line: drive letter = UNC path. Paths entered with this drive letter are translated to the UNC path."
 msgstr "Une correspondance par ligne : lettre de lecteur = chemin UNC. Les chemins saisis avec cette lettre sont traduits en chemin UNC."
 
-#: templates/document_field.html.twig:37
+#: templates/document_field.html.twig:43
 msgid "Open in %s"
 msgstr "Ouvrir dans %s"
 
-#: src/DocumentHooks.php:167
+#: src/DocumentHooks.php:174
 msgid "Opens with %s."
 msgstr "S'ouvre avec %s."
 
-#: templates/document_field.html.twig:43
+#: templates/document_field.html.twig:49
 msgid "Path copied to the clipboard."
 msgstr "Chemin copié dans le presse-papiers."
 
-#: templates/document_field.html.twig:74
+#: templates/document_field.html.twig:80
 msgid "Remove the network path"
 msgstr "Supprimer le chemin réseau"
 
@@ -151,35 +155,39 @@ msgstr "La configuration a été modifiée entre-temps. Rechargez la page et rec
 msgid "The configuration was not saved. Please fix the following lines:"
 msgstr "La configuration n'a pas été enregistrée. Corrigez les lignes suivantes :"
 
-#: src/DocumentHooks.php:166
+#: src/DocumentHooks.php:173
 msgid "The network path will be removed when the document is saved."
 msgstr "Le chemin réseau sera supprimé à l'enregistrement du document."
+
+#: templates/document_field.html.twig:35
+msgid "The path contains accented or special characters: %1$s cannot open it from a web link. Click \"Copy path\", then paste it in %1$s (File > Open)."
+msgstr "Le chemin contient des accents ou des caractères spéciaux : %1$s ne peut pas l'ouvrir depuis un lien web. Cliquez sur « Copier le chemin », puis collez-le dans %1$s (Fichier > Ouvrir)."
 
 #: templates/document_field.html.twig:29
 msgid "The saved path is no longer allowed (%s): opening links are disabled."
 msgstr "Le chemin enregistré n'est plus autorisé (%s) : les liens d'ouverture sont désactivés."
 
-#: src/DocumentHooks.php:165
+#: src/DocumentHooks.php:172
 msgid "This path will be rejected:"
 msgstr "Ce chemin sera refusé :"
 
-#: templates/document_field.html.twig:64
+#: templates/document_field.html.twig:70
 msgid "UNC path of the file on the network share. Paste it from File Explorer (Ctrl+Shift+C)."
 msgstr "Chemin UNC du fichier sur le partage réseau. Collez-le depuis l'Explorateur de fichiers (Ctrl+Maj+C)."
 
-#: templates/document_field.html.twig:44
+#: templates/document_field.html.twig:50
 msgid "Unable to copy the path."
 msgstr "Impossible de copier le chemin."
 
-#: src/DocumentHooks.php:164
+#: src/DocumentHooks.php:171
 msgid "Valid format (the allowed roots are checked when saving):"
 msgstr "Format valide (les racines autorisées sont vérifiées à l'enregistrement) :"
 
-#: src/DocumentHooks.php:409
+#: src/DocumentHooks.php:417
 msgid "\\\\?\\ and \\\\.\\ paths are not allowed"
 msgstr "les chemins \\\\?\\ et \\\\.\\ sont interdits"
 
-#: src/DocumentHooks.php:408
+#: src/DocumentHooks.php:416
 msgid "a UNC path (\\\\server\\share\\...) or a mapped drive letter is expected"
 msgstr "un chemin UNC (\\\\serveur\\partage\\...) ou une lettre de lecteur configurée est attendu"
 
@@ -203,7 +211,7 @@ msgstr "lettre de lecteur invalide (A: à Z: attendu)"
 msgid "network path hidden"
 msgstr "chemin réseau masqué"
 
-#: src/DocumentHooks.php:414
+#: src/DocumentHooks.php:422
 msgid "no allowed root is configured, contact your administrator"
 msgstr "aucune racine autorisée n'est configurée, contactez votre administrateur"
 
@@ -219,34 +227,34 @@ msgstr "la source et la cible sont identiques"
 msgid "target is not under an allowed root"
 msgstr "la cible n'est sous aucune racine autorisée"
 
-#: src/DocumentHooks.php:412
+#: src/DocumentHooks.php:420
 msgid "the path contains a character forbidden by Windows"
 msgstr "le chemin contient un caractère interdit par Windows"
 
-#: src/DocumentHooks.php:407
+#: src/DocumentHooks.php:415
 msgid "the path contains control characters"
 msgstr "le chemin contient des caractères de contrôle"
 
-#: src/DocumentHooks.php:406
+#: src/DocumentHooks.php:414
 msgid "the path contains invalid characters"
 msgstr "le chemin contient des caractères invalides"
 
-#: src/DocumentHooks.php:404
+#: src/DocumentHooks.php:412
 msgid "the path is empty"
 msgstr "le chemin est vide"
 
-#: src/DocumentHooks.php:415
+#: src/DocumentHooks.php:423
 msgid "the path is outside the allowed roots"
 msgstr "le chemin n'est sous aucune racine autorisée"
 
-#: src/DocumentHooks.php:405
+#: src/DocumentHooks.php:413
 msgid "the path is too long"
 msgstr "le chemin est trop long"
 
-#: src/DocumentHooks.php:413
+#: src/DocumentHooks.php:421
 msgid "the path must designate a file, not a folder"
 msgstr "le chemin doit désigner un fichier, pas un dossier"
 
-#: src/DocumentHooks.php:410
+#: src/DocumentHooks.php:418
 msgid "this drive letter is not configured"
 msgstr "cette lettre de lecteur n'est pas configurée"
